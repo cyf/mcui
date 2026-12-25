@@ -782,7 +782,11 @@ func (s *Server) Handler() http.Handler {
 		if strings.HasPrefix(r.URL.Path, "/api/") && r.Method != http.MethodGet && r.Method != http.MethodHead {
 			isUpload := r.URL.Path == "/api/backup/restore" || r.URL.Path == "/api/migration/3x-ui"
 			if isUpload {
-				r.Body = http.MaxBytesReader(w, r.Body, 128<<20)
+				limit := int64(128 << 20)
+				if r.URL.Path == "/api/backup/restore" {
+					limit = service.MaxBackupFileBytes + (1 << 20) // reserve multipart overhead
+				}
+				r.Body = http.MaxBytesReader(w, r.Body, limit)
 				if r.ContentLength != 0 {
 					mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 					if err != nil || mediaType != "multipart/form-data" {

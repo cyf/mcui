@@ -35,10 +35,11 @@ import (
 )
 
 const (
-	backupSettingsKey = "backup_settings"
-	backupMagicHeader = "MCUIBAK1"
-	maxRestoreBytes   = 256 << 20 // 256 MiB extracted cap
-	secretMaskValue   = "********"
+	backupSettingsKey  = "backup_settings"
+	backupMagicHeader  = "MCUIBAK1"
+	maxRestoreBytes    = 256 << 20 // 256 MiB extracted cap
+	MaxBackupFileBytes = 128 << 20 // applies to the final compressed or encrypted file
+	secretMaskValue    = "********"
 )
 
 type BackupSettings struct {
@@ -288,7 +289,8 @@ func (s *BackupService) ExportSnapshot(ctx context.Context, passphrase string) (
 	if err := writeTarBytes(tw, "manifest.json", manifestBytes, 0o600); err != nil {
 		return nil, "", err
 	}
-	if err := writeTarFile(tw, "mcui.db", dbSnapshotPath, 0o600); err != nil {
+	remaining := int64(maxRestoreBytes - len(manifestBytes))
+	if err := writeTarFile(tw, "mcui.db", dbSnapshotPath, 0o600, &remaining); err != nil {
 		return nil, "", err
 	}
 
@@ -305,7 +307,7 @@ func (s *BackupService) ExportSnapshot(ctx context.Context, passphrase string) (
 				return err
 			}
 			tarName := path.Join("acme", filepath.ToSlash(rel))
-			return writeTarFile(tw, tarName, p, 0o600)
+			return writeTarFile(tw, tarName, p, 0o600, &remaining)
 		})
 		if err != nil {
 			return nil, "", fmt.Errorf("archive acme directory: %w", err)
@@ -321,10 +323,16 @@ func (s *BackupService) ExportSnapshot(ctx context.Context, passphrase string) (
 
 	ts := time.Now().UTC().Format("20060102-150405")
 	raw := buf.Bytes()
+	if len(raw) > MaxBackupFileBytes {
+		return nil, "", errors.New("backup exceeds the 128 MiB restore upload limit")
+	}
 	if strings.TrimSpace(passphrase) != "" {
 		enc, err := encryptBackupBytes(raw, passphrase)
 		if err != nil {
 			return nil, "", err
+		}
+		if len(enc) > MaxBackupFileBytes {
+			return nil, "", errors.New("encrypted backup exceeds the 128 MiB restore upload limit")
 		}
 		return enc, fmt.Sprintf("mcui-backup-%s.mcui.bak", ts), nil
 	}
@@ -385,7 +393,7 @@ func (s *BackupService) RestoreSnapshot(ctx context.Context, raw []byte, passphr
 		if clean == "" || strings.HasPrefix(clean, "..") || strings.Contains(clean, "\\") {
 			return nil, fmt.Errorf("unsafe archive entry path: %q", hdr.Name)
 		}
-		if hdr.Size < 0 || totalExtracted+hdr.Size > maxRestoreBytes {
+		if hdr.Size < 0 || hdr.Size > maxRestoreBytes-totalExtracted {
 			return nil, errors.New("backup archive exceeds maximum allowed size")
 		}
 		totalExtracted += hdr.Size
@@ -1031,16 +1039,20 @@ func writeTarBytes(tw *tar.Writer, name string, data []byte, mode int64) error {
 	return err
 }
 
-func writeTarFile(tw *tar.Writer, name, diskPath string, mode int64) error {
-	info, err := os.Stat(diskPath)
-	if err != nil {
-		return err
-	}
+func writeTarFile(tw *tar.Writer, name, diskPath string, mode int64, remaining *int64) error {
 	f, err := os.Open(diskPath)
 	if err != nil {
 		return err
 	}
 	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		return err
+	}
+	if info.Size() > *remaining {
+		return errors.New("backup exceeds the 256 MiB extracted restore limit")
+	}
+	*remaining -= info.Size()
 	if err := tw.WriteHeader(&tar.Header{
 		Name:    name,
 		Mode:    mode,

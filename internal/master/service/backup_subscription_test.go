@@ -1,6 +1,8 @@
 package service
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -116,5 +118,24 @@ func TestBackupPreCatalogSnapshotClearsSubscriptionData(t *testing.T) {
 		if err := gdb.Model(table).Count(&count).Error; err != nil || count != 0 {
 			t.Fatalf("restoring pre-catalog backup left %d %T rows: %v", count, table, err)
 		}
+	}
+}
+
+func TestBackupExportRejectsUnrestorableSize(t *testing.T) {
+	gdb, dir := openTestDB(t)
+	svc := NewBackupService(gdb, dir)
+	if err := os.MkdirAll(svc.acmeDir(), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	// Sparse file fits on its own; the manifest and database push it over.
+	file := filepath.Join(svc.acmeDir(), "size-test")
+	if err := os.WriteFile(file, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Truncate(file, maxRestoreBytes-1); err != nil {
+		t.Fatal(err)
+	}
+	if raw, _, err := svc.ExportSnapshot(t.Context(), ""); err == nil || !strings.Contains(err.Error(), "256 MiB") || len(raw) != 0 {
+		t.Fatalf("oversized backup incorrectly exported: %v", err)
 	}
 }

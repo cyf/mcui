@@ -403,7 +403,11 @@ func (s *Server) handleRestoreBackup(w http.ResponseWriter, r *http.Request, use
 		return
 	}
 	defer file.Close()
-	raw, err := io.ReadAll(io.LimitReader(file, 128<<20))
+	raw, err := io.ReadAll(io.LimitReader(file, service.MaxBackupFileBytes+1))
+	if len(raw) > service.MaxBackupFileBytes {
+		writeJSON(w, http.StatusRequestEntityTooLarge, proto.APIEnvelope[any]{Msg: "backup file exceeds 128 MiB"})
+		return
+	}
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, proto.APIEnvelope[any]{Msg: err.Error()})
 		return
