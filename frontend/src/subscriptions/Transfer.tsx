@@ -29,9 +29,19 @@ export function ExportSettings(props: ExportProps) {
   const [open, setOpen] = useState(false);
   const [includeURLs, setIncludeURLs] = useState(false);
   const content = open ? JSON.stringify(portable(props, includeURLs), null, 2) : '';
-  const download = () => {
+  const [checking, setChecking] = useState(false);
+  const download = async () => {
     const file = new Blob([content], { type: 'application/json' });
     if (file.size > 256 * 1024) return message.error(tx('文件超过 256 KiB', 'File exceeds 256 KiB'));
+    // Validate the exact redacted draft, not the last saved profile. An
+    // incomplete rename expression in the editor must not produce a dead file.
+    setChecking(true);
+    try {
+      await apiRequest('/api/subscriptions/transfer/preview', { method: 'POST', body: content });
+    } catch (err) {
+      message.error(tx('无法导出，请先修正配置：', 'Cannot export until validated: ') + (err instanceof Error ? err.message : 'JSON'));
+      return;
+    } finally { setChecking(false); }
     const link = document.createElement('a');
     link.href = URL.createObjectURL(file);
     link.download = props.template ? `mcui-${props.template.format}-template.json` : 'mcui-profile-options.json';
@@ -44,11 +54,11 @@ export function ExportSettings(props: ExportProps) {
       {props.template ? tx('导出', 'Export') : tx('导出处理规则', 'Export rules')}
     </Button>
     {open && <Modal open title={tx('核对导出内容', 'Review export')} okText={tx('下载 JSON', 'Download JSON')} cancelText={tx('取消', 'Cancel')}
-      onOk={download} onCancel={() => setOpen(false)}>
+      onOk={download} confirmLoading={checking} onCancel={() => { if (!checking) setOpen(false); }}>
       <div className="sub-rows">
         <Alert type={includeURLs ? 'warning' : 'info'} showIcon title={tx('不包含客户端、来源、节点或分享密钥。分享前请检查自定义文本及地址。',
           'Excludes clients, sources, nodes and share secrets. Check custom text and URLs before sharing.')} />
-        <Checkbox checked={includeURLs} onChange={e => setIncludeURLs(e.target.checked)}>{props.template
+        <Checkbox disabled={checking} checked={includeURLs} onChange={e => setIncludeURLs(e.target.checked)}>{props.template
           ? tx('包含自定义测速地址（默认使用内置地址）', 'Include custom test URL (otherwise use built-in URL)')
           : tx('包含远程规则集与 YAML 覆写（可能含敏感地址）', 'Include providers and YAML overrides (may contain sensitive URLs)')}</Checkbox>
         <pre className="code-box mono" style={{ maxHeight: '45vh', overflow: 'auto' }}>{content}</pre>

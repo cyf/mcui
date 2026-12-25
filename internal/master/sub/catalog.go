@@ -15,6 +15,7 @@ import (
 )
 
 var ErrDefaultProfile = errors.New("unset or replace the client's default profile before deleting it")
+var ErrExternalIDsRequired = errors.New("profile contains external nodes; reload with an updated editor and supply externalIds explicitly")
 var ErrGroupInUse = errors.New("group is assigned to a subscription profile; detach it before deleting")
 
 // ProfileShareID binds the public identifier to the client's current subscription.
@@ -209,11 +210,16 @@ func (s *Service) SaveProfile(ctx context.Context, p *model.SubscriptionProfile)
 			}
 		} else {
 			var old model.SubscriptionProfile
-			if err := tx.Select("client_id", "secret").First(&old, p.ID).Error; err != nil {
+			if err := tx.Select("client_id", "secret", "external_ids").First(&old, p.ID).Error; err != nil {
 				return err
 			}
 			if p.ClientID != old.ClientID {
 				return errors.New("clientId cannot be changed")
+			}
+			// Older editors cannot display this authorization. Reject a silent
+			// removal or retention; an explicit [] still clears the selection.
+			if p.ExternalIDs == nil && len(old.ExternalIDs) > 0 {
+				return ErrExternalIDsRequired
 			}
 			p.Secret = old.Secret
 			if err := tx.Select("Name", "GroupIDs", "InboundIDs", "ExternalIDs", "RemoteIDs", "FollowClient", "IsDefault", "Enabled", "Options", "TemplateID").Updates(p).Error; err != nil {

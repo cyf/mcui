@@ -150,6 +150,7 @@ func New(
 	statsSvc := service.NewStatsService(gdb)
 	backupSvc := service.NewBackupService(gdb, acmeDataDir)
 	notifySvc := service.NewNotifyService(gdb)
+	subSvc.SetRemoteNotifier(notifySvc.Notify)
 	auditSvc := service.NewAuditService(gdb)
 	hostRuleSvc := service.NewHostRuleService(gdb)
 	realityWatchSvc := service.NewRealityWatchService(gdb, tunnels, reconcileSvc)
@@ -432,7 +433,7 @@ func (s *Server) StartBackgroundLoop(ctx context.Context) {
 	}()
 	s.agentUpdateSvc.TriggerBackgroundRefresh()
 	go s.notifySvc.RunAssetAlerts(ctx)
-	go s.subSvc.RunRemoteRefresh(ctx, s.notifySvc.Notify)
+	go s.subSvc.RunRemoteRefresh(ctx)
 	go s.acmeSvc.RenewDue(ctx)
 	if s.tgBotSvc != nil {
 		go s.tgBotSvc.Run(ctx)

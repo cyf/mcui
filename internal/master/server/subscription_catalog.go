@@ -101,7 +101,7 @@ func writeCatalogResult(w http.ResponseWriter, status int, kind string, obj any,
 	case err == nil:
 		writeJSON(w, status, proto.APIEnvelope[any]{Success: true, Obj: obj})
 	case errors.Is(err, sub.ErrDefaultProfile), errors.Is(err, sub.ErrGroupInUse), errors.Is(err, sub.ErrTemplateInUse),
-		errors.Is(err, sub.ErrExternalDuplicate), errors.Is(err, sub.ErrExternalInUse),
+		errors.Is(err, sub.ErrExternalIDsRequired), errors.Is(err, sub.ErrExternalDuplicate), errors.Is(err, sub.ErrExternalInUse),
 		errors.Is(err, sub.ErrRemoteBusy), errors.Is(err, sub.ErrRemoteGuard), errors.Is(err, sub.ErrRemotePreview),
 		errors.Is(err, sub.ErrRemoteInUse), errors.Is(err, sub.ErrRemoteChanged):
 		writeJSON(w, http.StatusConflict, proto.APIEnvelope[any]{Msg: err.Error()})

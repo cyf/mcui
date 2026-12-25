@@ -26,9 +26,15 @@ type remoteCandidate struct {
 }
 
 type remoteJobs struct {
+	notify  func(string, string, string)
 	busy    sync.Map
 	mu      sync.Mutex
 	pending map[uint]*remoteCandidate
+}
+
+// SetRemoteNotifier is configured once before serving requests or starting jobs.
+func (s *Service) SetRemoteNotifier(notify func(string, string, string)) {
+	s.remoteJobs.notify = notify
 }
 
 func (j *remoteJobs) acquire(id uint) bool {

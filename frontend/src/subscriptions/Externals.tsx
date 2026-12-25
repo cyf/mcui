@@ -95,9 +95,9 @@ export default function Externals() {
       setOperation(undefined);
     },
   });
-  if (nodes.isError || profiles.isError) return <Alert type="error" showIcon title={tx('无法加载外部节点或引用', 'Failed to load nodes or references')}
+  const loadError = (nodes.isError || profiles.isError) && <Alert type="error" showIcon title={tx('无法加载外部节点或引用', 'Failed to load nodes or references')}
     description={(nodes.error ?? profiles.error)?.message} action={<Button onClick={() => { nodes.refetch(); profiles.refetch(); }}>{tx('重试', 'Retry')}</Button>} />;
-  if (nodes.isPending || profiles.isPending) return <Skeleton active />;
+  if (!nodes.data || !profiles.data) return loadError || <Skeleton active />;
   const refs = new Map<number, string[]>();
   for (const p of profiles.data) {
     for (const id of p.externalIds ?? []) {
@@ -117,6 +117,7 @@ export default function Externals() {
   const blocked = operation?.action === 'delete' && !!affected.length;
   const placeholder = tx('搜索名称、地区、标签、协议或备注', 'Search name, region, tags, protocol or note');
   return <div className="sc-catalog">
+    {loadError}
     <div className="mcui-page-header">
       <div className="mcui-page-header-meta">{tx('仅导入可信且允许分发的节点。链接用于通用订阅，Clash 节点用于 Mihomo，不跨格式转换。',
         'Import only trusted nodes you can redistribute. Links supply raw feeds and Clash nodes supply Mihomo. No cross-format conversion.')}</div>

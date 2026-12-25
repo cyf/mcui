@@ -273,7 +273,7 @@ func remoteURI(line string) (model.RemoteEntry, bool) {
 // Only copy known transport and authentication fields. In particular never
 // import providers, rules, plugins, local file paths or dialer configuration.
 var remoteClashKeys = map[string][]string{
-	"proxy": strings.Fields(`name type server port username password uuid cipher alterId udp tls network flow
+	"proxy": strings.Fields(`name type server port username password uuid cipher token auth auth-str transport alterId udp tls network flow
 		servername sni alpn client-fingerprint fingerprint skip-cert-verify packet-encoding udp-over-tcp
 		obfs obfs-password up down ports congestion-controller udp-relay-mode reduce-rtt disable-sni
 		ws-opts grpc-opts reality-opts h2-opts`),
@@ -325,6 +325,42 @@ func remoteClashMap(node *yaml.Node, section string) map[string]any {
 	return out
 }
 
+// Validate the filtered representation, not the original YAML: a required
+// field might have been dropped as too long, non-scalar or unsupported.
+func validClashCredentials(protocol string, fields map[string]any, node *yaml.Node) bool {
+	has := func(key string) bool {
+		value, _ := fields[key].(string)
+		return strings.TrimSpace(value) != ""
+	}
+	// Anonymous access is valid only when no credentials were supplied.
+	// A malformed pair can disappear entirely during field filtering.
+	supplied := func(keys ...string) bool {
+		for i := 0; i < len(node.Content); i += 2 {
+			if slices.Contains(keys, node.Content[i].Value) {
+				return true
+			}
+		}
+		return false
+	}
+	switch protocol {
+	case "vmess", "vless":
+		return has("uuid")
+	case "shadowsocks":
+		return has("cipher") && has("password")
+	case "trojan", "anytls", "hysteria2":
+		return has("password")
+	case "tuic":
+		return has("token") || has("uuid") && has("password")
+	case "mieru":
+		return has("username") && has("password")
+	case "http", "socks":
+		return !supplied("username", "password") || has("username") && has("password")
+	case "hysteria":
+		return !supplied("auth", "auth-str") || has("auth") || has("auth-str")
+	}
+	return false
+}
+
 func (p *remoteParser) clash(data []byte, strict bool) ([]model.RemoteEntry, error) {
 	// Walk the node tree directly, without expanding aliases or YAML merges.
 	var doc yaml.Node
@@ -367,7 +403,7 @@ func (p *remoteParser) clash(data []byte, strict bool) ([]model.RemoteEntry, err
 			name, _ := m["name"].(string)
 			host, _ := m["server"].(string)
 			port, _ := m["port"].(int)
-			if protocol == "" || strings.TrimSpace(name) == "" || strings.TrimSpace(host) == "" || port < 1 || port > 65535 {
+			if !validClashCredentials(protocol, m, node) || strings.TrimSpace(name) == "" || strings.TrimSpace(host) == "" || port < 1 || port > 65535 {
 				continue
 			}
 			entries = append(entries, model.RemoteEntry{Name: name, Protocol: protocol, Clash: m})

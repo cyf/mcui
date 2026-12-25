@@ -19,6 +19,7 @@ export function resultLabel(remote: Remote, tx: TxFn) {
   const labels: Record<string, string> = {
     success: tx('成功', 'Success'), rollback: tx('已回滚', 'Restored'),
     partial: tx(`跳过 ${remote.skipped}，保留 ${remote.retained}`, `Skipped ${remote.skipped}, retained ${remote.retained}`),
+    storage_failed: tx('快照读写失败', 'Snapshot storage error'),
     fetch_failed: tx('拉取失败', 'Fetch failed'), invalid: tx('无可用数据', 'Invalid data'),
     limit: tx('超过大小或数量限制', 'Limit exceeded'), guarded: tx('节点骤减，待手动确认', 'Large drop, review required'),
   };

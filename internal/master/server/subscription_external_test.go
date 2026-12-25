@@ -141,3 +141,37 @@ func TestExternalMixedProfile(t *testing.T) {
 		t.Fatal("disabled client received external credentials")
 	}
 }
+
+func TestExternalLegacyEditAndInvalidReplacement(t *testing.T) {
+	_, db, _, _, _ := setupPhase3TestServer(t)
+	client := seedProfileClient(t, db)
+	svc, ctx := sub.NewService(db), t.Context()
+	const text = "proxies: [{name: valid, server: upstream.example, port: 443, type: trojan, password: sample}]"
+	if _, err := svc.ImportExternals(ctx, sub.ExternalInput{Text: text}); err != nil {
+		t.Fatal(err)
+	}
+	p := model.SubscriptionProfile{ClientID: client.ID, Name: "mixed", Enabled: true, ExternalIDs: []uint{1}, InboundIDs: []uint{1}}
+	if err := svc.SaveProfile(ctx, &p); err != nil {
+		t.Fatal(err)
+	}
+	bad := strings.Replace(text, ", password: sample", "", 1)
+	if svc.UpdateExternal(ctx, 1, sub.ExternalInput{Name: "invalid", Text: bad}) == nil {
+		t.Fatal("incomplete replacement accepted")
+	}
+	p.ExternalIDs = nil
+	if err := svc.SaveProfile(ctx, &p); err != sub.ErrExternalIDsRequired {
+		t.Fatalf("silent change to legacy profile: %v", err)
+	}
+	b, err := svc.BuildDelivery("p/"+p.ShareID, "clash", false)
+	if err != nil || len(b.LinkItems) != 2 || !strings.Contains(b.LinkItems[1].ClashConfig, "sample") {
+		t.Fatal("lost external authorization or credential")
+	}
+	p.ExternalIDs = []uint{}
+	if err := svc.SaveProfile(ctx, &p); err != nil {
+		t.Fatal(err)
+	}
+	b, err = svc.BuildDelivery("p/"+p.ShareID, "clash", false)
+	if err != nil || len(b.LinkItems) != 1 {
+		t.Fatal("explicit removal not applied")
+	}
+}

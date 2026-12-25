@@ -64,8 +64,11 @@ func TestRemoteDiffAndPartialProtection(t *testing.T) {
 	if err != nil || !diff.Reordered || len(diff.Changes) != 0 {
 		t.Fatal("order-only change not detected")
 	}
+	if _, change, err := compareRemote(old[:2], []model.RemoteEntry{old[1]}, 1); err != nil || !change.Reordered || change.Retained != 1 {
+		t.Fatal("moving retained entries to the end must report reordering")
+	}
 	parser = remoteParser{}
-	_, err = parser.parse([]byte("proxies: [{name: test, type: trojan, server: example.org, port: 443}, {type: unsupported}]"), false)
+	_, err = parser.parse([]byte("proxies: [{name: test, type: trojan, server: example.org, port: 443, password: sample}, {type: unsupported}]"), false)
 	if err != nil || parser.skipped != 1 {
 		t.Fatal("missing invalid YAML count")
 	}
@@ -187,18 +190,18 @@ func TestScheduledRemoteRefresh(t *testing.T) {
 		t.Fatal(err)
 	}
 	notifications := 0
-	notify := func(kind, title, text string) {
+	s.SetRemoteNotifier(func(kind, title, text string) {
 		if kind != "remote_refresh" || strings.Contains(title+text, "hidden") {
 			t.Fatal("unsafe notification")
 		}
 		notifications++
-	}
+	})
 	run := func(body string) model.SubscriptionRemote {
 		t.Helper()
 		if err := s.db.Model(&feed).Update("next_refresh_at", 1).Error; err != nil {
 			t.Fatal(err)
 		}
-		if err := s.refreshDue(ctx, feedTransport(body), notify); err != nil {
+		if err := s.refreshDue(ctx, feedTransport(body)); err != nil {
 			t.Fatal(err)
 		}
 		return readFeed(t, s, feed.ID)
@@ -207,6 +210,12 @@ func TestScheduledRemoteRefresh(t *testing.T) {
 		t.Fatal("automatic drop was not blocked")
 	}
 	for i := 2; i <= 4; i++ {
+		if i == 3 {
+			if err := s.syncRemote(ctx, &feed, true, feedTransport("bad")); !errors.Is(err, errRemoteData) || notifications != 1 {
+				t.Fatal("manual failure swallowed the third-failure alert")
+			}
+			continue
+		}
 		row := run("bad")
 		if row.Failures != i || row.NextRefreshAt <= time.Now().UnixMilli() || row.Count != 2 || row.LastResult != "invalid" {
 			t.Fatal("failed update did not keep and reschedule")
@@ -222,7 +231,7 @@ func TestScheduledRemoteRefresh(t *testing.T) {
 	if err := s.ScheduleRemote(ctx, feed.ID, 0, false); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.refreshDue(ctx, remoteRoundTrip(func(*http.Request) (*http.Response, error) { t.Fatal("paused feed fetched"); return nil, nil }), nil); err != nil {
+	if err := s.refreshDue(ctx, remoteRoundTrip(func(*http.Request) (*http.Response, error) { t.Fatal("paused feed fetched"); return nil, nil })); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.DeleteRemote(ctx, feed.ID); err != nil {
@@ -230,5 +239,45 @@ func TestScheduledRemoteRefresh(t *testing.T) {
 	}
 	if rows, err := s.RemoteHistory(ctx, feed.ID); err != nil || len(rows) != 0 {
 		t.Fatal("orphaned history")
+	}
+}
+
+func TestRemoteDamagedSnapshotDoesNotStarveQueue(t *testing.T) {
+	s, feed := feedFixture(t)
+	for i := range 32 {
+		if err := s.db.Exec(`INSERT INTO subscription_remotes(name,url,entries,count,updated_at,refresh_minutes,next_refresh_at) VALUES(?,?,'broken',1,1,15,1)`, fmt.Sprint(i), feed.URL).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.db.Model(&feed).Updates(map[string]any{"refresh_minutes": 15, "next_refresh_at": 2}).Error; err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := s.refreshDue(t.Context(), feedTransport(sampleRemote)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rows, err := s.ListRemotes(t.Context())
+	if err != nil || len(rows) != 33 || rows[0].UpdatedAt <= feed.UpdatedAt || rows[1].LastResult != "storage_failed" || rows[1].Failures != 1 {
+		t.Fatalf("broken entries blocked queue or were not backed off: %v", err)
+	}
+}
+
+func TestRemoteClashRequiresCredentials(t *testing.T) {
+	for _, item := range []string{
+		"http", "socks5", "hysteria", "http, username: user, password: sample", "hysteria, auth-str: sample",
+	} {
+		if _, err := parseRemote([]byte("proxies: [{name: example, server: example.org, port: 443, type: " + item + "}]")); err != nil {
+			t.Errorf("valid credentials rejected for %s: %v", item, err)
+		}
+	}
+	for _, item := range []string{
+		"trojan", "trojan, password: [bad]", "vless", "vmess", "ss, cipher: aes-128-gcm", "tuic, uuid: abc",
+		"anytls", "hysteria2", "mieru, username: example", "http, username: [bad], password: [bad]",
+		"socks5, password: null", "hysteria, auth-str: [bad]",
+	} {
+		if _, err := parseRemote([]byte("proxies: [{name: example, server: example.org, port: 443, type: " + item + "}]")); err == nil {
+			t.Errorf("missing credentials accepted for %s", item)
+		}
 	}
 }

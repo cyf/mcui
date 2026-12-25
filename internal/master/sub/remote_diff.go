@@ -96,6 +96,9 @@ func compareRemote(old, incoming []model.RemoteEntry, skipped int) ([]model.Remo
 			continue
 		}
 		if skipped > 0 {
+			if i < previous {
+				d.Reordered = true
+			}
 			incoming = append(incoming, e)
 			d.Retained++
 			change("retained", e)
