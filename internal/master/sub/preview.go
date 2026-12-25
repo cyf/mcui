@@ -13,25 +13,26 @@ type SubscriptionPreview struct {
 }
 
 type PreviewEntry struct {
-	InboundID uint               `json:"inboundId"`
-	Name      string             `json:"name"`
-	NodeName  string             `json:"nodeName"`
-	Protocol  proto.ProtocolType `json:"protocol"`
-	Raw       string             `json:"raw"`
-	Clash     string             `json:"clash"`
-	Singbox   string             `json:"singbox"`
-	Surge     string             `json:"surge"`
-	Loon      string             `json:"loon"`
-	QX        string             `json:"qx"`
+	ExternalID uint               `json:"externalId,omitempty"`
+	InboundID  uint               `json:"inboundId"`
+	Name       string             `json:"name"`
+	NodeName   string             `json:"nodeName"`
+	Protocol   proto.ProtocolType `json:"protocol"`
+	Raw        string             `json:"raw"`
+	Clash      string             `json:"clash"`
+	Singbox    string             `json:"singbox"`
+	Surge      string             `json:"surge"`
+	Loon       string             `json:"loon"`
+	QX         string             `json:"qx"`
 }
 
 func (s *Service) BuildPreviewBySubID(subID string, appendNode bool) (*SubscriptionBundle, error) {
 	return s.buildBySubID(subID, appendNode, &SubscriptionPreview{Status: "active", Rows: []PreviewEntry{}}, true)
 }
 
-func (p *SubscriptionPreview) record(ib model.Inbound, nodeName, name, raw, clash, singbox, surge, loon, qx string) {
+func (p *SubscriptionPreview) record(ib model.Inbound, nodeName, name, raw, clash, singbox, surge, loon, qx string) *PreviewEntry {
 	if p == nil {
-		return
+		return nil
 	}
 	if name == "" {
 		name = ib.Remark
@@ -40,6 +41,7 @@ func (p *SubscriptionPreview) record(ib model.Inbound, nodeName, name, raw, clas
 		InboundID: ib.ID, Name: name, NodeName: nodeName, Protocol: ib.Protocol,
 		Raw: raw, Clash: clash, Singbox: singbox, Surge: surge, Loon: loon, QX: qx,
 	})
+	return &p.Rows[len(p.Rows)-1]
 }
 
 func (p *SubscriptionPreview) skip(ib model.Inbound, nodeName, name, reason string) {

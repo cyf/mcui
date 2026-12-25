@@ -25,6 +25,7 @@ func NewService(gdb *gorm.DB) *Service {
 }
 
 type ShareLinkItem struct {
+	ExternalID     uint               `json:"externalId,omitempty"`
 	Region         string             `json:"-"`
 	ClientLines    map[string]string  `json:"-"`
 	CoreType       proto.CoreType     `json:"coreType"`
@@ -163,11 +164,15 @@ func (s *Service) buildForClient(cl model.Client, appendNode bool, preview *Subs
 			}
 			plan.groups = append(plan.groups, model.SubscriptionGroup{InboundIDs: ids})
 		}
+		externals, err := s.loadExternals(plan.externalIDs)
+		if err != nil {
+			return nil, err
+		}
 		remotes, err := s.loadRemotes(plan.remoteIDs)
 		if err != nil {
 			return nil, err
 		}
-		entries = selectEntries(inbounds, plan.groups, nodeMap, remotes, plan.options)
+		entries = selectEntries(inbounds, plan.groups, nodeMap, externals, remotes, plan.options)
 		regions = InboundRegions(plan.groups)
 		rename = NewProfileNamer(plan.options)
 	} else {

@@ -26,6 +26,10 @@ func (s *Server) registerSubscriptionCatalog(mux *http.ServeMux) {
 	register("POST /api/subscriptions/groups", s.handleSaveSubscriptionGroup)
 	register("PUT /api/subscriptions/groups/{id}", s.handleSaveSubscriptionGroup)
 	register("DELETE /api/subscriptions/groups/{id}", s.handleDeleteSubscriptionGroup)
+	register("GET /api/subscriptions/externals", s.handleListExternals)
+	register("POST /api/subscriptions/externals", s.handleSaveExternals)
+	register("PUT /api/subscriptions/externals/{id}", s.handleSaveExternals)
+	register("POST /api/subscriptions/externals/batch", s.handleChangeExternals)
 	register("GET /api/subscriptions/remotes", s.handleListSubscriptionRemotes)
 	register("POST /api/subscriptions/remotes", s.handleSaveSubscriptionRemote)
 	register("PUT /api/subscriptions/remotes/{id}", s.handleSaveSubscriptionRemote)
@@ -83,10 +87,15 @@ func (s *Server) writeCatalogMutation(w http.ResponseWriter, r *http.Request, us
 		action = "delete"
 	}
 	s.auditSvc.Record(user.Username, s.clientIP(r), "subscription_"+kind+"."+action, fmt.Sprintf("%s#%d", kind, id), "", err == nil)
+	writeCatalogResult(w, status, kind, obj, err)
+}
+
+func writeCatalogResult(w http.ResponseWriter, status int, kind string, obj any, err error) {
 	switch {
 	case err == nil:
 		writeJSON(w, status, proto.APIEnvelope[any]{Success: true, Obj: obj})
 	case errors.Is(err, sub.ErrDefaultProfile), errors.Is(err, sub.ErrGroupInUse), errors.Is(err, sub.ErrTemplateInUse),
+		errors.Is(err, sub.ErrExternalDuplicate), errors.Is(err, sub.ErrExternalInUse),
 		errors.Is(err, sub.ErrRemoteInUse), errors.Is(err, sub.ErrRemoteChanged):
 		writeJSON(w, http.StatusConflict, proto.APIEnvelope[any]{Msg: err.Error()})
 	case errors.Is(err, gorm.ErrDuplicatedKey), strings.Contains(err.Error(), "UNIQUE constraint failed: subscription_"):

@@ -131,8 +131,8 @@ function OptionsEditor({ options, onChange, catalog }: {
 }) {
   const { tx } = useI18n();
   const remoteProtocols = catalog.remotes.length ? ['vless', 'vmess', 'trojan', 'hysteria', 'hysteria2', 'tuic', 'shadowsocks', 'anytls', 'socks', 'http', 'mieru'] : [];
-  const protocols = [...new Set([...catalog.inbounds.map(ib => ib.protocol), ...remoteProtocols, ...options.protocols])].sort();
-  const regions = [...new Set(catalog.groups.map(g => g.region).filter(Boolean))].sort();
+  const protocols = [...new Set([...catalog.inbounds.map(ib => ib.protocol), ...catalog.externals.map(n => n.protocol), ...remoteProtocols, ...options.protocols])].sort();
+  const regions = [...new Set([...catalog.groups, ...catalog.externals].map(g => g.region).filter(Boolean))].sort();
   const text = (key: 'include' | 'exclude' | 'prefix' | 'suffix', label: string, placeholder?: string) => (
     <Form.Item htmlFor={`sc-${key}`} label={label}>
       <Input id={`sc-${key}`} value={options[key]} allowClear placeholder={placeholder} onChange={e => onChange({ [key]: e.target.value })} />
@@ -186,11 +186,13 @@ export function ProfileEditor({ profile, catalog, initialClientId, onClose, onSh
   const shareAfterSave = useRef(false);
   const [submitted, setSubmitted] = useState(false);
   const [preview, setPreview] = useState(false);
-  const { clients, groups, templates, remotes, inbounds } = catalog;
+  const { clients, groups, templates, externals, remotes, inbounds } = catalog;
   const currentDefault = catalog.profiles.find(p => p.clientId === draft.clientId && p.isDefault);
   const client = clients.find(c => c.id === draft.clientId);
   const template = templates.find(t => t.id === draft.templateId);
   const authorized = new Set(client?.inboundIds);
+  const externalById = new Map(externals.map(n => [n.id, n]));
+  const externalCount = draft.externalIds.filter(id => externalById.get(id)?.enabled).length;
   const selected = new Set(draft.groupIds);
   const selectedGroups = groups.filter(g => selected.has(g.id));
   const candidates = new Set([...selectedGroups.flatMap(g => g.inboundIds ?? []), ...draft.inboundIds]);
@@ -203,8 +205,9 @@ export function ProfileEditor({ profile, catalog, initialClientId, onClose, onSh
   });
   const sourceError = !draft.name.trim() ? tx('请输入订阅名称', 'Enter a profile name')
     : !client ? tx('请选择有效客户端', 'Select an existing client')
-    : !draft.followClient && !draft.groupIds.length && !draft.inboundIds.length && !draft.remoteIds.length
+    : !draft.followClient && !draft.groupIds.length && !draft.inboundIds.length && !draft.externalIds.length && !draft.remoteIds.length
       ? tx('请至少选择一个来源，或跟随客户端授权', 'Select a source or follow client access')
+    : draft.externalIds.some(id => !externalById.has(id)) ? tx('请移除失效的外部节点', 'Remove missing external nodes')
     : draft.remoteIds.length > 8 ? tx('最多选择 8 个远程订阅', 'Select up to 8 remote subscriptions')
     : draft.remoteIds.some(id => !remotes.some(r => r.id === id)) ? tx('请移除失效的远程订阅', 'Remove missing remote subscriptions')
     : draft.inboundIds.some(id => !inbounds.some(ib => ib.id === id)) ? tx('请移除失效的入站', 'Remove missing inbounds')
@@ -237,7 +240,7 @@ export function ProfileEditor({ profile, catalog, initialClientId, onClose, onSh
         <Form.Item label={tx('客户端', 'Client')} htmlFor="sc-client" required>
           <Select id="sc-client" showSearch={{ optionFilterProp: 'label' }} disabled={!!profile}
             placeholder={tx('选择客户端，保存后不可更改', 'Choose a client (cannot be changed later)')}
-            value={draft.clientId || undefined} onChange={clientId => setDraft({ ...draft, clientId, isDefault: false, inboundIds: [], remoteIds: client ? [] : draft.remoteIds })}
+            value={draft.clientId || undefined} onChange={clientId => setDraft({ ...draft, clientId, isDefault: false, inboundIds: [], externalIds: client ? [] : draft.externalIds, remoteIds: client ? [] : draft.remoteIds })}
             options={clients.map(c => ({ value: c.id, label: `${c.email} · #${c.id}${c.enable ? '' : tx('（停用）', ' (disabled)')}` }))} />
         </Form.Item>
         <Form.Item label={tx('启用', 'Enabled')} htmlFor="sc-enabled">
@@ -245,7 +248,7 @@ export function ProfileEditor({ profile, catalog, initialClientId, onClose, onSh
         </Form.Item>
       </div>
       <div className="sc-draft-info">
-        <span>{tx(`本地已授权 ${count}/${candidates.size} · 远程 ${draft.remoteIds.length}`, `Authorized ${count}/${candidates.size} · Remote ${draft.remoteIds.length}`)}</span>
+        <span>{tx(`本地已授权 ${count}/${candidates.size} · 外部 ${externalCount}/${draft.externalIds.length} · 远程 ${draft.remoteIds.length}`, `Authorized ${count}/${candidates.size} · External ${externalCount}/${draft.externalIds.length} · Remote ${draft.remoteIds.length}`)}</span>
         <span>{draft.isDefault ? tx('同步客户端原地址', 'Also on original URL') : tx('独立分享地址', 'Separate URL')}</span>
       </div>
       <Tabs className="sc-profile-tabs" activeKey={tab} onChange={setTab} items={[
@@ -264,11 +267,11 @@ export function ProfileEditor({ profile, catalog, initialClientId, onClose, onSh
               <Switch id="sc-follow" checked={draft.followClient} onChange={followClient => setDraft({ ...draft, followClient })} />
               <label htmlFor="sc-follow">{tx('跟随客户端全部授权入站', 'Follow all authorized inbounds')}</label>
             </div>
-            {tx('本地只输出已授权入站。先按分组、单节点顺序去重，跟随时再补齐其他授权入站，最后追加远程订阅。',
-              'Only authorized local inbounds are included. Groups come first, then individual inbounds, remaining authorizations if enabled, and remote subscriptions.')}
-            {client && !count && !draft.remoteIds.length && <div><strong>{tx('还没有可输出的来源。请检查客户端授权，或添加远程订阅。', 'No available sources. Check client access or add a remote feed.')}</strong></div>}
+            {tx('本地只输出已授权入站。先按分组、单节点顺序去重，跟随时再补齐其他授权入站，再追加外部节点和远程订阅。',
+              'Only authorized local inbounds are included. Groups come first, then individual inbounds, remaining authorizations if enabled, external nodes and remote subscriptions.')}
+            {client && !count && !externalCount && !draft.remoteIds.length && <div><strong>{tx('还没有可输出的来源。请检查客户端授权，或添加外部节点、远程订阅。', 'No available sources. Check client access or add external nodes or a remote feed.')}</strong></div>}
           </div>
-          <Tabs defaultActiveKey={draft.groupIds.length ? 'groups' : draft.remoteIds.length && !draft.inboundIds.length ? 'remotes' : 'individual'} items={[
+          <Tabs defaultActiveKey={draft.groupIds.length ? 'groups' : draft.inboundIds.length ? 'individual' : draft.externalIds.length ? 'externals' : draft.remoteIds.length ? 'remotes' : 'individual'} items={[
             { key: 'individual', label: tx('单节点', 'Individual') + ` · ${draft.inboundIds.length}`, children:
               <OrderedPicker choices={inbounds.filter(ib => authorized.has(ib.id) || draft.inboundIds.includes(ib.id)).map(ib => {
                 const node = { id: ib.nodeId, name: ib.nodeName || `#${ib.nodeId}` };
@@ -288,6 +291,14 @@ export function ProfileEditor({ profile, catalog, initialClientId, onClose, onSh
                 return { id: g.id, name: g.name, detail: details.filter(Boolean).join(' · ') };
               })} value={draft.groupIds} onChange={groupIds => setDraft({ ...draft, groupIds })}
                 placeholder={tx('搜索分组、地区或 ID', 'Search groups, region or ID')} /> </> },
+            { key: 'externals', label: tx('外部节点', 'External') + ` · ${draft.externalIds.length}`, children: <>
+              <p className="sub-meta">{tx('先在「外部节点」中导入。最多 500 个，停用项不输出。客户端将收到上游凭据，不受本地入站授权限制；上游流量不计入面板。',
+                'Import under External nodes first. Up to 500; disabled nodes are skipped. Shares upstream credentials independently of local bindings. Upstream usage is not metered here.')}</p>
+              <OrderedPicker limit={500} choices={externals.map(n => ({ id: n.id, name: n.name,
+                detail: [n.region, formatProtocolLabel(n.protocol), n.format === 'clash' ? 'Clash' : 'URI', ...(n.tags ?? []), !n.enabled && tx('停用', 'Disabled')].filter(Boolean).join(' · '),
+              }))} value={draft.externalIds} onChange={externalIds => setDraft({ ...draft, externalIds })}
+                placeholder={tx('搜索外部节点、地区、协议或标签', 'Search external nodes, regions, protocols or tags')} />
+            </> },
             { key: 'remotes', label: tx('远程订阅', 'Remote') + ` · ${draft.remoteIds.length}`, children: <>
               <p className="sub-meta">{tx('最多 8 个。会向客户端分发上游凭据，不受本地入站授权限制；上游流量不计入面板。',
                 'Up to 8. Shares upstream credentials independently of local bindings. Upstream usage is not metered here.')}</p>

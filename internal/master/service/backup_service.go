@@ -453,12 +453,13 @@ func (s *BackupService) RestoreSnapshot(ctx context.Context, raw []byte, passphr
 		subGroups      []model.SubscriptionGroup
 		subTemplates   []model.SubscriptionTemplate
 		subRemotes     []model.SubscriptionRemote
+		subExternals   []model.SubscriptionExternal
 		subProfiles    []model.SubscriptionProfile
 	)
 	// Older snapshots may lack newer tables. Read every present table before
 	// touching live data; a scan error must not turn into an empty restore.
 	for _, rows := range []any{
-		&subGroups, &subTemplates, &subRemotes, &subProfiles, &nodes, &nodeCores, &inbounds,
+		&subGroups, &subTemplates, &subRemotes, &subExternals, &subProfiles, &nodes, &nodeCores, &inbounds,
 		&clients, &clientInbounds, &settings, &xrayCfgs, &singboxCfgs, &certs,
 		&trafficStats, &uptimeStats, &performance, &hostRules, &realityWatches, &apiTokens,
 		&auditLogs, &subLogs,
@@ -480,6 +481,7 @@ func (s *BackupService) RestoreSnapshot(ctx context.Context, raw []byte, passphr
 		tables := []any{
 			&model.SubscriptionProfile{},
 			&model.SubscriptionRemote{},
+			&model.SubscriptionExternal{},
 			&model.SubscriptionTemplate{},
 			&model.SubscriptionGroup{},
 			&model.ClientInbound{},
@@ -559,6 +561,11 @@ func (s *BackupService) RestoreSnapshot(ctx context.Context, raw []byte, passphr
 		}
 		if len(subRemotes) > 0 {
 			if err := tx.CreateInBatches(&subRemotes, 200).Error; err != nil {
+				return err
+			}
+		}
+		if len(subExternals) > 0 {
+			if err := tx.CreateInBatches(&subExternals, 50).Error; err != nil {
 				return err
 			}
 		}

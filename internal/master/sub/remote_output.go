@@ -80,14 +80,21 @@ func remoteClashConfig(fields map[string]any, name string) string {
 
 func (b *SubscriptionBundle) appendRemote(entry selectedEntry, index int, rename func(string, string) string, used map[string]bool) {
 	e := entry.remote
-	base := rename(e.Name, "")
+	display := e.Name
+	if entry.externalID != 0 {
+		display = entry.source
+	}
+	base := rename(display, entry.region)
 	name := base
 	for n := index + 1; used[name] || used[name+" (ShadowTLS)"]; n++ {
 		name = fmt.Sprintf("%s [remote-%d]", base, n)
 	}
 	used[name] = true
-	item := ShareLinkItem{NodeName: entry.source, InboundRemark: name, Protocol: proto.ProtocolType(e.Protocol), Link: remoteLink(e, name), ClashConfig: remoteClashConfig(e.Clash, name)}
-	b.Preview.record(model.Inbound{Protocol: item.Protocol}, entry.source, name, formatResult(item.Link != "", false), formatResult(item.ClashConfig != "", false), "unsupported", "unsupported", "unsupported", "unsupported")
+	item := ShareLinkItem{ExternalID: entry.externalID, NodeName: entry.source, Region: entry.region, InboundRemark: name, Protocol: proto.ProtocolType(e.Protocol), Link: remoteLink(e, name), ClashConfig: remoteClashConfig(e.Clash, name)}
+	row := b.Preview.record(model.Inbound{Protocol: item.Protocol}, entry.source, name, formatResult(item.Link != "", false), formatResult(item.ClashConfig != "", false), "unsupported", "unsupported", "unsupported", "unsupported")
+	if row != nil {
+		row.ExternalID = entry.externalID
+	}
 	if item.Link != "" {
 		b.Links = append(b.Links, item.Link)
 	}

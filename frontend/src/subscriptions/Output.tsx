@@ -80,7 +80,7 @@ function Results({ preview, format }: { preview: PreviewResponse['preview']; for
   const query = search.trim().toLowerCase();
   const all = preview.rows ?? [];
   const rows = all.filter(row => (!omitted || row[format] !== 'included') && (!query ||
-    [row.name, row.nodeName, row.protocol, `#${row.inboundId}`].join(' ').toLowerCase().includes(query)));
+    [row.name, row.nodeName, row.protocol, `#${row.externalId ?? row.inboundId}`].join(' ').toLowerCase().includes(query)));
   const current = Math.min(page, Math.ceil(rows.length / pageSize) || 1);
   const reasons: Record<string, string> = {
     included: tx('已输出', 'Included'),
@@ -104,7 +104,7 @@ function Results({ preview, format }: { preview: PreviewResponse['preview']; for
       return <div className="sc-result" key={i}>
         <div>
           <strong>{row.name || `#${row.inboundId}`}</strong>
-          <div className="sub-meta">{[row.nodeName, formatProtocolLabel(row.protocol || ''), row.inboundId ? `#${row.inboundId}` : tx('远程订阅', 'Remote subscription')].filter(Boolean).join(' · ')}</div>
+          <div className="sub-meta">{[row.nodeName, formatProtocolLabel(row.protocol || ''), row.externalId ? tx(`外部节点 #${row.externalId}`, `External node #${row.externalId}`) : row.inboundId ? `#${row.inboundId}` : tx('远程订阅', 'Remote subscription')].filter(Boolean).join(' · ')}</div>
         </div>
         <Tag color={status === 'included' ? 'success' : 'warning'}>{reasons[status] ?? status}</Tag>
       </div>;

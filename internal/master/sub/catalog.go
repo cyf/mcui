@@ -130,8 +130,11 @@ func validateProfileRefs(db *gorm.DB, p *model.SubscriptionProfile) (string, err
 	if err := db.Select("sub_id").First(&client, p.ClientID).Error; err != nil {
 		return "", fmt.Errorf("clientId: %w", err)
 	}
-	if !p.FollowClient && len(p.GroupIDs)+len(p.InboundIDs)+len(p.RemoteIDs) == 0 {
+	if !p.FollowClient && len(p.GroupIDs)+len(p.InboundIDs)+len(p.ExternalIDs)+len(p.RemoteIDs) == 0 {
 		return "", errors.New("select at least one subscription source")
+	}
+	if len(p.ExternalIDs) > maxExternals {
+		return "", errors.New("select at most 500 external nodes")
 	}
 	if len(p.RemoteIDs) > 8 {
 		return "", errors.New("select at most 8 remote subscriptions")
@@ -143,6 +146,7 @@ func validateProfileRefs(db *gorm.DB, p *model.SubscriptionProfile) (string, err
 	}{
 		{&model.SubscriptionGroup{}, "groupIds", p.GroupIDs},
 		{&model.Inbound{}, "inboundIds", p.InboundIDs},
+		{&model.SubscriptionExternal{}, "externalIds", p.ExternalIDs},
 		{&model.SubscriptionRemote{}, "remoteIds", p.RemoteIDs},
 	} {
 		if len(ref.ids) > 0 {
@@ -212,7 +216,7 @@ func (s *Service) SaveProfile(ctx context.Context, p *model.SubscriptionProfile)
 				return errors.New("clientId cannot be changed")
 			}
 			p.Secret = old.Secret
-			if err := tx.Select("Name", "GroupIDs", "InboundIDs", "RemoteIDs", "FollowClient", "IsDefault", "Enabled", "Options", "TemplateID").Updates(p).Error; err != nil {
+			if err := tx.Select("Name", "GroupIDs", "InboundIDs", "ExternalIDs", "RemoteIDs", "FollowClient", "IsDefault", "Enabled", "Options", "TemplateID").Updates(p).Error; err != nil {
 				return err
 			}
 		}

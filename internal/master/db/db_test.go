@@ -76,6 +76,8 @@ func TestOpenMigratesGroupOnlyProfiles(t *testing.T) {
 		`ALTER TABLE subscription_profiles DROP COLUMN remote_ids`,
 		`ALTER TABLE subscription_profiles DROP COLUMN inbound_ids`,
 		`DROP TABLE subscription_remotes`,
+		`ALTER TABLE subscription_profiles DROP COLUMN external_ids`,
+		`DROP TABLE subscription_externals`,
 		`INSERT INTO subscription_profiles (name, client_id, group_ids, enabled, options, template_id, secret)
 		 VALUES ('a', 7, '[2]', 1, '{"renamePattern":"Tokyo"}', 0, 'key'), ('b', 7, '[3]', 0, '{}', 0, 'other')`,
 	} {
@@ -94,7 +96,7 @@ func TestOpenMigratesGroupOnlyProfiles(t *testing.T) {
 		t.Fatalf("missing profiles after migration: %v", err)
 	}
 	p := profiles[0]
-	if p.IsDefault || p.FollowClient || len(p.InboundIDs)+len(p.RemoteIDs) != 0 || p.GroupIDs[0] != 2 || p.Secret != "key" || p.Options.RenamePattern != "Tokyo" {
+	if p.IsDefault || p.FollowClient || len(p.InboundIDs)+len(p.RemoteIDs)+len(p.ExternalIDs) != 0 || p.GroupIDs[0] != 2 || p.Secret != "key" || p.Options.RenamePattern != "Tokyo" {
 		t.Fatal("migration changed profile scope or lost settings")
 	}
 	if err := reopened.Exec(`UPDATE subscription_profiles SET is_default = 1 WHERE client_id = 7`).Error; err == nil {

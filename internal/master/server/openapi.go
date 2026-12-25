@@ -549,6 +549,16 @@ func buildOpenAPISpec() map[string]any {
 				"put":    makeOp(opOpts{summary: "Replace group membership and region", tag: "Subscriptions", scope: "admin", params: []map[string]any{idParam}, hasBody: true}),
 				"delete": makeOp(opOpts{summary: "Delete unused group", tag: "Subscriptions", scope: "admin", params: []map[string]any{idParam}}),
 			},
+			"/api/subscriptions/externals": map[string]any{
+				"get":  makeOp(opOpts{summary: "List external node metadata without credentials", tag: "Subscriptions", scope: "admin"}),
+				"post": makeOp(opOpts{summary: "Import external nodes (text, optional name for one node, region, tags, note, enabled)", tag: "Subscriptions", scope: "admin", hasBody: true, successCode: "201"}),
+			},
+			"/api/subscriptions/externals/{id}": map[string]any{
+				"put": makeOp(opOpts{summary: "Update external node metadata and optionally replace credentials (text)", tag: "Subscriptions", scope: "admin", params: []map[string]any{idParam}, hasBody: true}),
+			},
+			"/api/subscriptions/externals/batch": map[string]any{
+				"post": makeOp(opOpts{summary: "Change external nodes (ids, action: enable, disable or delete)", tag: "Subscriptions", scope: "admin", hasBody: true}),
+			},
 			"/api/subscriptions/remotes": map[string]any{
 				"get":  makeOp(opOpts{summary: "List remote subscription metadata without URLs or credentials", tag: "Subscriptions", scope: "admin"}),
 				"post": makeOp(opOpts{summary: "Fetch and save a remote subscription (name, public HTTPS url)", tag: "Subscriptions", scope: "admin", hasBody: true, successCode: "201"}),
@@ -562,7 +572,7 @@ func buildOpenAPISpec() map[string]any {
 			},
 			"/api/subscriptions/profiles": map[string]any{
 				"get":  makeOp(opOpts{summary: "List profiles and their private share IDs", tag: "Subscriptions", scope: "admin"}),
-				"post": makeOp(opOpts{summary: "Create profile (name, clientId, enabled, isDefault, followClient, groupIds, inboundIds, remoteIds, templateId, options)", tag: "Subscriptions", scope: "admin", hasBody: true, successCode: "201"}),
+				"post": makeOp(opOpts{summary: "Create profile (name, clientId, enabled, isDefault, followClient, groupIds, inboundIds, externalIds, remoteIds, templateId, options)", tag: "Subscriptions", scope: "admin", hasBody: true, successCode: "201"}),
 			},
 			"/api/subscriptions/profiles/{id}": map[string]any{
 				"put":    makeOp(opOpts{summary: "Replace a profile without changing its owner", tag: "Subscriptions", scope: "admin", params: []map[string]any{idParam}, hasBody: true}),

@@ -1,6 +1,7 @@
 package sub
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -184,6 +185,12 @@ func remoteBase64(text string) ([]byte, error) {
 }
 
 func parseRemote(data []byte) ([]model.RemoteEntry, error) {
+	return parseSubscriptionData(data, false)
+}
+
+// Manual imports must not silently discard malformed rows. Existing remote
+// feeds keep their historical best-effort parsing behavior.
+func parseSubscriptionData(data []byte, strict bool) ([]model.RemoteEntry, error) {
 	if len(data) > maxRemoteBytes {
 		return nil, errRemoteLimit
 	}
@@ -208,7 +215,7 @@ func parseRemote(data []byte) ([]model.RemoteEntry, error) {
 		if maybeClash && len(entries) == 0 {
 			_, value, _ := strings.Cut(line, ":")
 			if !strings.HasPrefix(value, "//") {
-				return remoteClash([]byte(text))
+				return remoteClash([]byte(text), strict)
 			}
 		}
 		if entry, ok := remoteURI(line); ok {
@@ -216,6 +223,8 @@ func parseRemote(data []byte) ([]model.RemoteEntry, error) {
 			if len(entries) > maxRemoteNodes {
 				return nil, errRemoteLimit
 			}
+		} else if strict {
+			return nil, errRemoteData
 		}
 	}
 	if len(entries) == 0 {
@@ -347,13 +356,29 @@ func remoteClashMap(node *yaml.Node, section string) map[string]any {
 	return out
 }
 
-func remoteClash(data []byte) ([]model.RemoteEntry, error) {
+func remoteClash(data []byte, strict bool) ([]model.RemoteEntry, error) {
 	// Walk the node tree directly, without expanding aliases or YAML merges.
 	var doc yaml.Node
-	if yaml.Unmarshal(data, &doc) != nil || len(doc.Content) != 1 || doc.Content[0].Kind != yaml.MappingNode {
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	if dec.Decode(&doc) != nil || len(doc.Content) != 1 || doc.Content[0].Kind != yaml.MappingNode {
+		return nil, errRemoteData
+	}
+	if strict && dec.Decode(new(yaml.Node)) != io.EOF {
 		return nil, errRemoteData
 	}
 	root := doc.Content[0].Content
+	if strict {
+		// A second proxies section would otherwise be silently ignored.
+		sections := 0
+		for i := 0; i < len(root); i += 2 {
+			if root[i].Value == "proxies" {
+				sections++
+			}
+		}
+		if sections != 1 {
+			return nil, errRemoteData
+		}
+	}
 	var entries []model.RemoteEntry
 	for i := 0; i < len(root); i += 2 {
 		if root[i].Value != "proxies" || root[i+1].Kind != yaml.SequenceNode {
@@ -379,6 +404,9 @@ func remoteClash(data []byte) ([]model.RemoteEntry, error) {
 				continue
 			}
 			entries = append(entries, model.RemoteEntry{Name: name, Protocol: protocol, Clash: m})
+		}
+		if strict && len(entries) != len(root[i+1].Content) {
+			return nil, errRemoteData
 		}
 		break
 	}

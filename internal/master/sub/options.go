@@ -108,7 +108,7 @@ func InboundRegions(groups []model.SubscriptionGroup) map[uint]string {
 // inbounds. A later group cannot override the first occurrence, even if filtered.
 func ProcessInbounds(inbounds []model.Inbound, groups []model.SubscriptionGroup, nodes map[uint]model.Node, opts model.SubscriptionOptions) []model.Inbound {
 	var result []model.Inbound
-	for _, entry := range selectEntries(inbounds, groups, nodes, nil, opts) {
+	for _, entry := range selectEntries(inbounds, groups, nodes, nil, nil, opts) {
 		result = append(result, *entry.inbound)
 	}
 	return result
@@ -116,13 +116,15 @@ func ProcessInbounds(inbounds []model.Inbound, groups []model.SubscriptionGroup,
 
 // Keep remote credentials separate from local records throughout selection.
 type selectedEntry struct {
-	inbound *model.Inbound
-	remote  *model.RemoteEntry
-	source  string
-	sortKey string
+	inbound    *model.Inbound
+	remote     *model.RemoteEntry
+	source     string
+	sortKey    string
+	externalID uint
+	region     string
 }
 
-func selectEntries(inbounds []model.Inbound, groups []model.SubscriptionGroup, nodes map[uint]model.Node, remotes []model.SubscriptionRemote, opts model.SubscriptionOptions) []selectedEntry {
+func selectEntries(inbounds []model.Inbound, groups []model.SubscriptionGroup, nodes map[uint]model.Node, externals []model.SubscriptionExternal, remotes []model.SubscriptionRemote, opts model.SubscriptionOptions) []selectedEntry {
 	authorized := make(map[uint]*model.Inbound, len(inbounds))
 	for i := range inbounds {
 		if authorized[inbounds[i].ID] == nil {
@@ -162,6 +164,10 @@ func selectEntries(inbounds []model.Inbound, groups []model.SubscriptionGroup, n
 				add(selectedEntry{inbound: ib, source: nodes[ib.NodeID].Name}, ib.Remark, string(ib.Protocol), group.Region)
 			}
 		}
+	}
+	for i := range externals {
+		e := &externals[i]
+		add(selectedEntry{remote: &e.Entry, source: e.Name, externalID: e.ID, region: e.Region}, e.Name, e.Entry.Protocol, e.Region)
 	}
 	for _, remote := range remotes {
 		for i := range remote.Entries {

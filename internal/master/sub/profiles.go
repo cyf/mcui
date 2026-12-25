@@ -14,6 +14,7 @@ import (
 type profilePlan struct {
 	groups       []model.SubscriptionGroup
 	followClient bool
+	externalIDs  []uint
 	remoteIDs    []uint
 	options      model.SubscriptionOptions
 	template     *model.SubscriptionTemplate
@@ -28,7 +29,7 @@ func (s *Service) loadPlan(p model.SubscriptionProfile) (*profilePlan, error) {
 	for _, group := range groups {
 		byID[group.ID] = group
 	}
-	plan := &profilePlan{options: p.Options, followClient: p.FollowClient, remoteIDs: p.RemoteIDs}
+	plan := &profilePlan{options: p.Options, followClient: p.FollowClient, externalIDs: p.ExternalIDs, remoteIDs: p.RemoteIDs}
 	for _, id := range p.GroupIDs {
 		group, ok := byID[id]
 		if !ok {

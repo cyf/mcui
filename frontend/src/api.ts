@@ -556,6 +556,7 @@ export interface SubAccessLogItem {
 }
 
 export interface ShareLinkItem {
+  externalId?: number;
   nodeId: number;
   nodeName: string;
   inboundId: number;
@@ -571,6 +572,7 @@ export interface ShareLinkItem {
 export type PreviewResult = 'included' | 'unsupported' | 'excluded' | 'missing_address' | 'inbound_disabled' | 'node_unavailable' | 'invalid_host_rule';
 
 export interface SubscriptionPreviewRow {
+  externalId?: number;
   inboundId: number;
   name: string;
   nodeName: string;

@@ -8,6 +8,17 @@ export interface Group {
   region: string;
 }
 
+export interface External {
+  id: number;
+  name: string;
+  region: string;
+  tags: string[] | null;
+  note: string;
+  enabled: boolean;
+  format: 'raw' | 'clash';
+  protocol: string;
+}
+
 export interface Remote {
   id: number;
   name: string;
@@ -59,6 +70,7 @@ export interface Profile {
   clientId: number;
   groupIds: number[];
   inboundIds: number[];
+  externalIds: number[];
   remoteIds: number[];
   followClient: boolean;
   isDefault: boolean;
@@ -77,6 +89,7 @@ export interface Catalog {
   clients: ClientItem[];
   groups: Group[];
   profiles: Profile[];
+  externals: External[];
   remotes: Remote[];
   inbounds: InboundItem[];
   templates: Template[];
@@ -91,6 +104,7 @@ export function profileDraft(profile?: Profile): ProfileDraft {
   const options = profile?.options;
   return {
     name: profile?.name ?? '', enabled: profile?.enabled ?? true, clientId: profile?.clientId ?? 0,
+    externalIds: [...new Set(profile?.externalIds)],
     inboundIds: [...new Set(profile?.inboundIds)], remoteIds: [...new Set(profile?.remoteIds)],
     followClient: profile?.followClient ?? false, isDefault: profile?.isDefault ?? false,
     groupIds: [...new Set(profile?.groupIds)], templateId: profile?.templateId ?? 0,

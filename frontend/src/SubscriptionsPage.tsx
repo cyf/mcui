@@ -5,12 +5,13 @@ import { Alert, Button, Card, Empty, Input, Modal, Pagination, Select, Skeleton,
 import { DeleteOutlined, EditOutlined, EyeOutlined, PlusOutlined, QrcodeOutlined, SearchOutlined } from '@ant-design/icons';
 import { apiRequest, type ClientItem, type InboundItem } from './api';
 import { useI18n } from './i18n';
+import Externals from './subscriptions/Externals';
 import Remotes from './subscriptions/Remotes';
 import SubscriptionTemplates from './SubscriptionTemplates';
 import { GroupEditor, ProfileEditor } from './subscriptions/Editors';
 import { PreviewModal, ShareModal } from './subscriptions/Output';
 import { presetLabels } from './subscriptions/ClashRoutingEditor';
-import { hasClashOptions, profileDraft, useSubscriptionMutation, type Group, type Profile, type Remote, type Resource, type Template } from './subscriptions/model';
+import { hasClashOptions, profileDraft, useSubscriptionMutation, type Group, type Profile, type External, type Remote, type Resource, type Template } from './subscriptions/model';
 import './subscriptions/styles.css';
 
 function useList<T>(key: string, path: string, enabled = true) {
@@ -35,8 +36,9 @@ function CatalogTab({ resource }: { resource: Resource }) {
   const inboundList = useList<InboundItem>('inbounds', '/api/inbounds');
   const clientList = useList<ClientItem>('clients', '/api/clients', isProfile);
   const templateList = useList<Template>('subscription-templates', '/api/subscriptions/templates', isProfile);
+  const externalList = useList<External>('subscription-externals', '/api/subscriptions/externals', isProfile);
   const remoteList = useList<Remote>('subscription-remotes', '/api/subscriptions/remotes', isProfile);
-  const queries = [groupList, profileList, inboundList, ...(isProfile ? [clientList, templateList, remoteList] : [])];
+  const queries = [groupList, profileList, inboundList, ...(isProfile ? [clientList, templateList, externalList, remoteList] : [])];
   const failed = queries.filter(q => q.isError);
   const pending = queries.some(q => q.isPending);
   const remove = useSubscriptionMutation(resource, () => {
@@ -45,7 +47,8 @@ function CatalogTab({ resource }: { resource: Resource }) {
   });
   const groups = groupList.data ?? [];
   const profiles = profileList.data ?? [];
-  const catalog = { groups, profiles, remotes: remoteList.data ?? [], clients: clientList.data ?? [], inbounds: inboundList.data ?? [], templates: templateList.data ?? [] };
+  const catalog = { groups, profiles, externals: externalList.data ?? [], remotes: remoteList.data ?? [], clients: clientList.data ?? [], inbounds: inboundList.data ?? [], templates: templateList.data ?? [] };
+  const externalNames = new Map(catalog.externals.map(n => [n.id, n.name]));
   const remoteNames = new Map(catalog.remotes.map(r => [r.id, r.name]));
   const groupNames = new Map(groups.map(g => [g.id, g.name]));
   const clientNames = new Map(catalog.clients.map(c => [c.id, c.email]));
@@ -63,6 +66,7 @@ function CatalogTab({ resource }: { resource: Resource }) {
       ...(item.groupIds ?? []).map(id => groupNames.get(id) || `#${id}`),
       ...(item.inboundIds ?? []).map(id => inboundNames.get(id) || `#${id}`),
       ...(item.followClient ? [tx('全部授权入站', 'All authorized inbounds')] : []),
+      ...(item.externalIds ?? []).map(id => tx('外部：', 'External: ') + (externalNames.get(id) || `#${id}`)),
       ...(item.remoteIds ?? []).map(id => tx('远程：', 'Remote: ') + (remoteNames.get(id) || `#${id}`)),
     ]
     : (item.inboundIds ?? []).map(id => inboundNames.get(id) || `#${id}`);
@@ -206,7 +210,7 @@ export default function SubscriptionsPage() {
   const { tx } = useI18n();
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab');
-  const active = tab === 'groups' || tab === 'remotes' || tab === 'templates' ? tab : 'profiles';
+  const active = tab === 'groups' || tab === 'externals' || tab === 'remotes' || tab === 'templates' ? tab : 'profiles';
   return (
     <Card size="small" className="mcui-card">
       <Tabs destroyOnHidden activeKey={active} onChange={key => {
@@ -216,6 +220,7 @@ export default function SubscriptionsPage() {
       }} items={[
         { key: 'profiles', label: tx('订阅方案', 'Profiles'), children: <CatalogTab resource="profiles" /> },
         { key: 'groups', label: tx('分组', 'Groups'), children: <CatalogTab resource="groups" /> },
+        { key: 'externals', label: tx('外部节点', 'External nodes'), children: <Externals /> },
         { key: 'remotes', label: tx('远程订阅', 'Remote subscriptions'), children: <Remotes /> },
         { key: 'templates', label: tx('模板', 'Templates'), children: <SubscriptionTemplates /> },
       ]} />

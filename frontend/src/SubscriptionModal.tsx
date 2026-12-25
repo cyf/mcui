@@ -29,7 +29,8 @@ export function useDefaultProfiles() {
   });
 }
 
-function inboundLabel(id: number, tx: TxFn) {
+function inboundLabel(id: number, tx: TxFn, externalId?: number) {
+  if (externalId) return tx(`外部节点 #${externalId}`, `External node #${externalId}`);
   return id > 0 ? `#${id}` : tx('远程订阅', 'Remote subscription');
 }
 
@@ -70,9 +71,9 @@ function NodeLink({ item }: { item: ShareLinkItem }) {
     <div className="code-box sub-node">
       <div className="client-share-link-header">
         <div className="client-share-link-details">
-          <strong>{item.inboundRemark || inboundLabel(item.inboundId, tx)}</strong>
+          <strong>{item.inboundRemark || inboundLabel(item.inboundId, tx, item.externalId)}</strong>
           {item.nodeName && <Tag className="client-share-node-tag">{item.nodeName}</Tag>}
-          {item.inboundId <= 0 && item.inboundRemark && <Tag>{tx('远程订阅', 'Remote subscription')}</Tag>}
+          {item.inboundId <= 0 && item.inboundRemark && <Tag>{inboundLabel(item.inboundId, tx, item.externalId)}</Tag>}
           {item.coreType && <Tag color={core.tagColor}>{core.name}</Tag>}
           <Typography.Text type="secondary">
             {formatProtocolLabel(item.protocol || '')}{item.port > 0 ? ` :${item.port}` : ''}
@@ -118,8 +119,8 @@ function PreviewRow({ row, labels, formats }: {
   return (
     <div className="sub-preview-row">
       <div>
-        <strong>{row.name || inboundLabel(row.inboundId, tx)}</strong>
-        <div className="sub-meta">{[row.nodeName, formatProtocolLabel(row.protocol || ''), row.name && inboundLabel(row.inboundId, tx)].filter(Boolean).join(' · ')}</div>
+        <strong>{row.name || inboundLabel(row.inboundId, tx, row.externalId)}</strong>
+        <div className="sub-meta">{[row.nodeName, formatProtocolLabel(row.protocol || ''), row.name && inboundLabel(row.inboundId, tx, row.externalId)].filter(Boolean).join(' · ')}</div>
       </div>
       {common ? <span className="sub-omission">{reasons[first]}</span> : formats.map((format) => (
         <span key={format} className="sub-result">
@@ -173,7 +174,7 @@ export default function SubscriptionModal({ client, subscriptionURL, onClose }: 
   const count = (f: Format) => rows.filter(row => row[f] === 'included').length;
   const query = search.trim().toLowerCase();
   const matches = (row: SubscriptionPreviewRow) =>
-    [row.name, row.nodeName, formatProtocolLabel(row.protocol || ''), inboundLabel(row.inboundId, tx)].join(' ').toLowerCase().includes(query);
+    [row.name, row.nodeName, formatProtocolLabel(row.protocol || ''), inboundLabel(row.inboundId, tx, row.externalId)].join(' ').toLowerCase().includes(query);
   const filtered = rows.filter(row => matches(row) && (!omissions || (format === 'auto'
     ? formats.some(f => row[f] !== 'included') : row[format] !== 'included')));
   const selectedCount = format === 'auto' ? null : count(format);
