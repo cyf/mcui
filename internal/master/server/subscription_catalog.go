@@ -35,6 +35,11 @@ func (s *Server) registerSubscriptionCatalog(mux *http.ServeMux) {
 	register("PUT /api/subscriptions/remotes/{id}", s.handleSaveSubscriptionRemote)
 	register("POST /api/subscriptions/remotes/{id}/refresh", s.handleRefreshSubscriptionRemote)
 	register("DELETE /api/subscriptions/remotes/{id}", s.handleDeleteSubscriptionRemote)
+	register("POST /api/subscriptions/remotes/{id}/preview", s.handleRemotePreview)
+	register("POST /api/subscriptions/remotes/{id}/apply", s.remoteChange("apply"))
+	register("PUT /api/subscriptions/remotes/{id}/schedule", s.remoteChange("schedule"))
+	register("GET /api/subscriptions/remotes/{id}/history", s.handleRemoteHistory)
+	register("POST /api/subscriptions/remotes/{id}/restore", s.remoteChange("restore"))
 	register("GET /api/subscriptions/profiles", s.handleListSubscriptionProfiles)
 	register("POST /api/subscriptions/profiles", s.handleSaveSubscriptionProfile)
 	register("PUT /api/subscriptions/profiles/{id}", s.handleSaveSubscriptionProfile)
@@ -96,6 +101,7 @@ func writeCatalogResult(w http.ResponseWriter, status int, kind string, obj any,
 		writeJSON(w, status, proto.APIEnvelope[any]{Success: true, Obj: obj})
 	case errors.Is(err, sub.ErrDefaultProfile), errors.Is(err, sub.ErrGroupInUse), errors.Is(err, sub.ErrTemplateInUse),
 		errors.Is(err, sub.ErrExternalDuplicate), errors.Is(err, sub.ErrExternalInUse),
+		errors.Is(err, sub.ErrRemoteBusy), errors.Is(err, sub.ErrRemoteGuard), errors.Is(err, sub.ErrRemotePreview),
 		errors.Is(err, sub.ErrRemoteInUse), errors.Is(err, sub.ErrRemoteChanged):
 		writeJSON(w, http.StatusConflict, proto.APIEnvelope[any]{Msg: err.Error()})
 	case errors.Is(err, gorm.ErrDuplicatedKey), strings.Contains(err.Error(), "UNIQUE constraint failed: subscription_"):

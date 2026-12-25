@@ -32,6 +32,10 @@
   overflow-wrap: anywhere;
 }
 
+.sc-remote .sc-row-actions {
+  max-width: 320px;
+}
+
 .sc-row-actions,
 .sc-editor-actions,
 .sc-picker-head,

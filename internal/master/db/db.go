@@ -44,6 +44,7 @@ func Open(dbPath string) (*gorm.DB, error) {
 		&model.SubscriptionGroup{},
 		&model.SubscriptionTemplate{},
 		&model.SubscriptionRemote{},
+		&model.SubscriptionRemoteSnapshot{},
 		&model.SubscriptionExternal{},
 		&model.SubscriptionProfile{},
 		&model.Setting{},

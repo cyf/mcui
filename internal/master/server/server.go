@@ -432,6 +432,7 @@ func (s *Server) StartBackgroundLoop(ctx context.Context) {
 	}()
 	s.agentUpdateSvc.TriggerBackgroundRefresh()
 	go s.notifySvc.RunAssetAlerts(ctx)
+	go s.subSvc.RunRemoteRefresh(ctx, s.notifySvc.Notify)
 	go s.acmeSvc.RenewDue(ctx)
 	if s.tgBotSvc != nil {
 		go s.tgBotSvc.Run(ctx)

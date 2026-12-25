@@ -5,7 +5,7 @@ import { formatInboundPort, formatProtocolLabel } from '../cores';
 import { useI18n } from '../i18n';
 import ClashRoutingEditor, { routingError } from './ClashRoutingEditor';
 import { hasClashOptions, profileDraft, useSubscriptionMutation, type Catalog, type Group, type Profile, type ProfileOptions } from './model';
-import { RemoteModal } from './Remotes';
+import { RemoteModal } from './RemoteActions';
 import OrderedPicker from './OrderedPicker';
 import { PreviewModal } from './Output';
 

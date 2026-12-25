@@ -38,54 +38,8 @@ var (
 
 func (s *Service) ListRemotes(ctx context.Context) ([]model.SubscriptionRemote, error) {
 	var rows []model.SubscriptionRemote
-	err := s.db.WithContext(ctx).Select("id", "name", "count", "updated_at").Order("id").Find(&rows).Error
+	err := s.db.WithContext(ctx).Select("id", "name", "count", "updated_at", "refresh_minutes", "notify_failures", "next_refresh_at", "last_attempt_at", "last_result", "failures", "skipped", "retained").Order("id").Find(&rows).Error
 	return rows, err
-}
-
-func (s *Service) SaveRemote(ctx context.Context, row *model.SubscriptionRemote) error {
-	return s.syncRemote(ctx, row, false, remoteTransport)
-}
-
-func (s *Service) RefreshRemote(ctx context.Context, id uint) (model.SubscriptionRemote, error) {
-	row := model.SubscriptionRemote{ID: id}
-	err := s.syncRemote(ctx, &row, true, remoteTransport)
-	return row, err
-}
-
-func (s *Service) syncRemote(ctx context.Context, row *model.SubscriptionRemote, refresh bool, transport http.RoundTripper) error {
-	db := s.db.WithContext(ctx)
-	var old model.SubscriptionRemote
-	if row.ID != 0 {
-		if err := db.Omit("Entries").First(&old, row.ID).Error; err != nil {
-			return err
-		}
-	}
-	if refresh {
-		row.Name, row.URL = old.Name, old.URL
-	}
-	row.Name, row.URL = strings.TrimSpace(row.Name), strings.TrimSpace(row.URL)
-	if err := validateCatalogName(row.Name); err != nil {
-		return err
-	}
-	if row.URL == "" {
-		row.URL = old.URL
-	}
-	entries, err := fetchRemote(ctx, transport, row.URL)
-	if err != nil {
-		return err
-	}
-	// No transaction across network I/O. Make the millisecond version strictly
-	// increasing even for two fast saves, and never upsert a deleted record.
-	row.Entries, row.Count = entries, len(entries)
-	row.UpdatedAt = max(time.Now().UnixMilli(), old.UpdatedAt+1)
-	if row.ID == 0 {
-		return db.Create(row).Error
-	}
-	result := db.Where("updated_at = ?", old.UpdatedAt).Updates(row)
-	if result.Error == nil && result.RowsAffected == 0 {
-		return ErrRemoteChanged
-	}
-	return result.Error
 }
 
 func (s *Service) DeleteRemote(ctx context.Context, id uint) error {
@@ -98,6 +52,9 @@ func (s *Service) DeleteRemote(ctx context.Context, id uint) error {
 		}
 		if refs != 0 {
 			return ErrRemoteInUse
+		}
+		if err := tx.Where("remote_id = ?", id).Delete(&model.SubscriptionRemoteSnapshot{}).Error; err != nil {
+			return err
 		}
 		return catalogChange(tx.Delete(&model.SubscriptionRemote{}, id))
 	})
@@ -151,6 +108,12 @@ var remoteTransport = &http.Transport{
 }
 
 func fetchRemote(ctx context.Context, transport http.RoundTripper, source string) ([]model.RemoteEntry, error) {
+	return new(remoteParser).fetch(ctx, transport, source)
+}
+
+type remoteParser struct{ skipped int }
+
+func (p *remoteParser) fetch(ctx context.Context, transport http.RoundTripper, source string) ([]model.RemoteEntry, error) {
 	ctx, cancel := context.WithTimeout(ctx, 12*time.Second)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, source, nil)
@@ -173,7 +136,7 @@ func fetchRemote(ctx context.Context, transport http.RoundTripper, source string
 	if err != nil {
 		return nil, errRemoteFetch
 	}
-	return parseRemote(data)
+	return p.parse(data, false)
 }
 
 func remoteBase64(text string) ([]byte, error) {
@@ -191,6 +154,10 @@ func parseRemote(data []byte) ([]model.RemoteEntry, error) {
 // Manual imports must not silently discard malformed rows. Existing remote
 // feeds keep their historical best-effort parsing behavior.
 func parseSubscriptionData(data []byte, strict bool) ([]model.RemoteEntry, error) {
+	return new(remoteParser).parse(data, strict)
+}
+
+func (p *remoteParser) parse(data []byte, strict bool) ([]model.RemoteEntry, error) {
 	if len(data) > maxRemoteBytes {
 		return nil, errRemoteLimit
 	}
@@ -215,7 +182,7 @@ func parseSubscriptionData(data []byte, strict bool) ([]model.RemoteEntry, error
 		if maybeClash && len(entries) == 0 {
 			_, value, _ := strings.Cut(line, ":")
 			if !strings.HasPrefix(value, "//") {
-				return remoteClash([]byte(text), strict)
+				return p.clash([]byte(text), strict)
 			}
 		}
 		if entry, ok := remoteURI(line); ok {
@@ -225,6 +192,8 @@ func parseSubscriptionData(data []byte, strict bool) ([]model.RemoteEntry, error
 			}
 		} else if strict {
 			return nil, errRemoteData
+		} else {
+			p.skipped++
 		}
 	}
 	if len(entries) == 0 {
@@ -356,28 +325,26 @@ func remoteClashMap(node *yaml.Node, section string) map[string]any {
 	return out
 }
 
-func remoteClash(data []byte, strict bool) ([]model.RemoteEntry, error) {
+func (p *remoteParser) clash(data []byte, strict bool) ([]model.RemoteEntry, error) {
 	// Walk the node tree directly, without expanding aliases or YAML merges.
 	var doc yaml.Node
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	if dec.Decode(&doc) != nil || len(doc.Content) != 1 || doc.Content[0].Kind != yaml.MappingNode {
 		return nil, errRemoteData
 	}
-	if strict && dec.Decode(new(yaml.Node)) != io.EOF {
+	if dec.Decode(new(yaml.Node)) != io.EOF {
 		return nil, errRemoteData
 	}
 	root := doc.Content[0].Content
-	if strict {
-		// A second proxies section would otherwise be silently ignored.
-		sections := 0
-		for i := 0; i < len(root); i += 2 {
-			if root[i].Value == "proxies" {
-				sections++
-			}
+	// A second proxies section would otherwise be silently ignored.
+	sections := 0
+	for i := 0; i < len(root); i += 2 {
+		if root[i].Value == "proxies" {
+			sections++
 		}
-		if sections != 1 {
-			return nil, errRemoteData
-		}
+	}
+	if sections != 1 {
+		return nil, errRemoteData
 	}
 	var entries []model.RemoteEntry
 	for i := 0; i < len(root); i += 2 {
@@ -405,7 +372,8 @@ func remoteClash(data []byte, strict bool) ([]model.RemoteEntry, error) {
 			}
 			entries = append(entries, model.RemoteEntry{Name: name, Protocol: protocol, Clash: m})
 		}
-		if strict && len(entries) != len(root[i+1].Content) {
+		p.skipped = len(root[i+1].Content) - len(entries)
+		if strict && p.skipped > 0 {
 			return nil, errRemoteData
 		}
 		break

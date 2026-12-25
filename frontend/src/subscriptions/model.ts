@@ -24,6 +24,14 @@ export interface Remote {
   name: string;
   count: number;
   updatedAt: number;
+  refreshMinutes: number;
+  notifyFailures: boolean;
+  nextRefreshAt: number;
+  lastAttemptAt: number;
+  lastResult: string;
+  failures: number;
+  skipped: number;
+  retained: number;
 }
 
 export interface ClashRouting {

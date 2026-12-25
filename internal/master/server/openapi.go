@@ -570,6 +570,21 @@ func buildOpenAPISpec() map[string]any {
 			"/api/subscriptions/remotes/{id}/refresh": map[string]any{
 				"post": makeOp(opOpts{summary: "Refresh a remote subscription snapshot", tag: "Subscriptions", scope: "admin", params: []map[string]any{idParam}}),
 			},
+			"/api/subscriptions/remotes/{id}/preview": map[string]any{
+				"post": makeOp(opOpts{summary: "Preview remote changes or edits (optional name and url), without replacing the current snapshot", tag: "Subscriptions", scope: "admin", params: []map[string]any{idParam}, hasBody: true}),
+			},
+			"/api/subscriptions/remotes/{id}/apply": map[string]any{
+				"post": makeOp(opOpts{summary: "Apply an unexpired preview (token, acceptDrop)", tag: "Subscriptions", scope: "admin", params: []map[string]any{idParam}, hasBody: true}),
+			},
+			"/api/subscriptions/remotes/{id}/schedule": map[string]any{
+				"put": makeOp(opOpts{summary: "Configure refreshMinutes (0 or 15–10080) and notifyFailures", tag: "Subscriptions", scope: "admin", params: []map[string]any{idParam}, hasBody: true}),
+			},
+			"/api/subscriptions/remotes/{id}/history": map[string]any{
+				"get": makeOp(opOpts{summary: "List the five most recent snapshot metadata records", tag: "Subscriptions", scope: "admin", params: []map[string]any{idParam}}),
+			},
+			"/api/subscriptions/remotes/{id}/restore": map[string]any{
+				"post": makeOp(opOpts{summary: "Restore snapshotId at updatedAt and pause scheduled refresh", tag: "Subscriptions", scope: "admin", params: []map[string]any{idParam}, hasBody: true}),
+			},
 			"/api/subscriptions/profiles": map[string]any{
 				"get":  makeOp(opOpts{summary: "List profiles and their private share IDs", tag: "Subscriptions", scope: "admin"}),
 				"post": makeOp(opOpts{summary: "Create profile (name, clientId, enabled, isDefault, followClient, groupIds, inboundIds, externalIds, remoteIds, templateId, options)", tag: "Subscriptions", scope: "admin", hasBody: true, successCode: "201"}),

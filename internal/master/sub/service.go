@@ -17,7 +17,8 @@ import (
 )
 
 type Service struct {
-	db *gorm.DB
+	db         *gorm.DB
+	remoteJobs remoteJobs
 }
 
 func NewService(gdb *gorm.DB) *Service {
