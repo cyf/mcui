@@ -585,6 +585,9 @@ func buildOpenAPISpec() map[string]any {
 			"/api/subscriptions/remotes/{id}/restore": map[string]any{
 				"post": makeOp(opOpts{summary: "Restore snapshotId at updatedAt and pause scheduled refresh", tag: "Subscriptions", scope: "admin", params: []map[string]any{idParam}, hasBody: true}),
 			},
+			"/api/subscriptions/transfer/preview": map[string]any{
+				"post": makeOp(opOpts{summary: "Validate a versioned template or profile options file without saving", tag: "Subscriptions", scope: "admin", hasBody: true}),
+			},
 			"/api/subscriptions/profiles": map[string]any{
 				"get":  makeOp(opOpts{summary: "List profiles and their private share IDs", tag: "Subscriptions", scope: "admin"}),
 				"post": makeOp(opOpts{summary: "Create profile (name, clientId, enabled, isDefault, followClient, groupIds, inboundIds, externalIds, remoteIds, templateId, options)", tag: "Subscriptions", scope: "admin", hasBody: true, successCode: "201"}),

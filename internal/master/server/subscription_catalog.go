@@ -40,6 +40,7 @@ func (s *Server) registerSubscriptionCatalog(mux *http.ServeMux) {
 	register("PUT /api/subscriptions/remotes/{id}/schedule", s.remoteChange("schedule"))
 	register("GET /api/subscriptions/remotes/{id}/history", s.handleRemoteHistory)
 	register("POST /api/subscriptions/remotes/{id}/restore", s.remoteChange("restore"))
+	register("POST /api/subscriptions/transfer/preview", s.handlePreviewTransfer)
 	register("GET /api/subscriptions/profiles", s.handleListSubscriptionProfiles)
 	register("POST /api/subscriptions/profiles", s.handleSaveSubscriptionProfile)
 	register("PUT /api/subscriptions/profiles/{id}", s.handleSaveSubscriptionProfile)

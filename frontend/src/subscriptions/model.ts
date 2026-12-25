@@ -109,25 +109,28 @@ export type Resource = 'groups' | 'profiles';
 
 // Only send editable fields, including when previewing older profiles with partial options.
 export function profileDraft(profile?: Profile): ProfileDraft {
-  const options = profile?.options;
   return {
     name: profile?.name ?? '', enabled: profile?.enabled ?? true, clientId: profile?.clientId ?? 0,
     externalIds: [...new Set(profile?.externalIds)],
     inboundIds: [...new Set(profile?.inboundIds)], remoteIds: [...new Set(profile?.remoteIds)],
     followClient: profile?.followClient ?? false, isDefault: profile?.isDefault ?? false,
     groupIds: [...new Set(profile?.groupIds)], templateId: profile?.templateId ?? 0,
-    options: {
-      include: options?.include ?? '', exclude: options?.exclude ?? '',
-      protocols: options?.protocols ?? [], regions: options?.regions ?? [],
-      renameRules: [
-        ...(options?.renamePattern ? [{ pattern: options.renamePattern, replacement: options.renameReplacement ?? '' }] : []),
-        ...(options?.renameRules ?? []),
-      ],
-      clashRouting: options?.clashRouting && routingDraft(options.clashRouting),
-      clashOverride: options?.clashOverride ?? '',
-      prefix: options?.prefix ?? '', suffix: options?.suffix ?? '', addFlag: options?.addFlag ?? false,
-      sort: options?.sort || 'group',
-    },
+    options: optionsDraft(profile?.options),
+  };
+}
+
+export function optionsDraft(options?: ProfileOptions): ProfileOptions {
+  return {
+    include: options?.include ?? '', exclude: options?.exclude ?? '',
+    protocols: options?.protocols ?? [], regions: options?.regions ?? [],
+    renameRules: [
+      ...(options?.renamePattern ? [{ pattern: options.renamePattern, replacement: options.renameReplacement ?? '' }] : []),
+      ...(options?.renameRules ?? []),
+    ],
+    clashRouting: options?.clashRouting && routingDraft(options.clashRouting),
+    clashOverride: options?.clashOverride ?? '',
+    prefix: options?.prefix ?? '', suffix: options?.suffix ?? '', addFlag: options?.addFlag ?? false,
+    sort: options?.sort || 'group',
   };
 }
 

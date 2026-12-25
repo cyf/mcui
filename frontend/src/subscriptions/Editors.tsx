@@ -6,6 +6,7 @@ import { useI18n } from '../i18n';
 import ClashRoutingEditor, { routingError } from './ClashRoutingEditor';
 import { hasClashOptions, profileDraft, useSubscriptionMutation, type Catalog, type Group, type Profile, type ProfileOptions } from './model';
 import { RemoteModal } from './RemoteActions';
+import { ExportSettings, ImportSettings } from './Transfer';
 import OrderedPicker from './OrderedPicker';
 import { PreviewModal } from './Output';
 
@@ -250,6 +251,10 @@ export function ProfileEditor({ profile, catalog, initialClientId, onClose, onSh
       <div className="sc-draft-info">
         <span>{tx(`本地已授权 ${count}/${candidates.size} · 外部 ${externalCount}/${draft.externalIds.length} · 远程 ${draft.remoteIds.length}`, `Authorized ${count}/${candidates.size} · External ${externalCount}/${draft.externalIds.length} · Remote ${draft.remoteIds.length}`)}</span>
         <span>{draft.isDefault ? tx('同步客户端原地址', 'Also on original URL') : tx('独立分享地址', 'Separate URL')}</span>
+      </div>
+      <div className="sub-actions">
+        <ImportSettings kind="mcui-options" apply={options => { setDraft(d => ({ ...d, options })); setTab('routing'); }} />
+        <ExportSettings options={draft.options} />
       </div>
       <Tabs className="sc-profile-tabs" activeKey={tab} onChange={setTab} items={[
         { key: 'sources', label: tx('来源与授权', 'Sources'), children: <>

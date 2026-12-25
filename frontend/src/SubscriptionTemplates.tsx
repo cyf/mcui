@@ -6,6 +6,7 @@ import {
 import { PlusOutlined, UndoOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from './api';
+import { ExportSettings, ImportSettings } from './subscriptions/Transfer';
 import { useI18n, type TxFn } from './i18n';
 
 const endpoint = '/api/subscriptions/templates';
@@ -153,22 +154,26 @@ export default function SubscriptionTemplates() {
           {tx('在订阅方案中选择模板。仅匹配的格式会使用自定义参数，其余格式保留内置默认值。',
             'Choose a template in a subscription profile. Only the matching format changes; other formats keep their built-in defaults.')}
         </Typography.Text>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditor({ id: 0, name: '', ...defaults('clash') })}>
-          {tx('新建模板', 'New template')}
-        </Button>
+        <Space wrap>
+          <ImportSettings kind="mcui-template" apply={setEditor} />
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditor({ id: 0, name: '', ...defaults('clash') })}>
+            {tx('新建模板', 'New template')}
+          </Button>
+        </Space>
       </Flex>
       {templates.isError ? (
         <Alert type="error" showIcon title={tx('无法加载模板', 'Could not load templates')}
           action={<Button onClick={() => templates.refetch()}>{tx('重试', 'Retry')}</Button>} />
       ) : (
-        <Table<Template> rowKey="id" loading={templates.isPending} dataSource={templates.data} scroll={{ x: 560 }}
+        <Table<Template> rowKey="id" loading={templates.isPending} dataSource={templates.data} scroll={{ x: 720 }}
           pagination={{ hideOnSinglePage: true }} columns={[
             { title: tx('模板名称', 'Name'), dataIndex: 'name', ellipsis: true },
             { title: tx('格式', 'Format'), width: 152, render: (_, item) => <Tag>{formats[item.format]}</Tag> },
             { title: tx('分组', 'Group'), dataIndex: 'groupName', ellipsis: true },
             { title: tx('混合端口', 'Port'), dataIndex: 'mixedPort', width: 100, responsive: ['md'] },
-            { title: tx('操作', 'Actions'), width: 158, render: (_, item) => (
-              <Space>
+            { title: tx('操作', 'Actions'), width: 248, render: (_, item) => (
+              <Space wrap>
+                <ExportSettings template={item} />
                 <Button size="small" onClick={() => setEditor(item)}>{tx('编辑', 'Edit')}</Button>
                 <Popconfirm title={tx('确定删除该模板？', 'Delete this template?')} onConfirm={() => remove.mutate(item.id)}>
                   <Button size="small" danger loading={remove.isPending && remove.variables === item.id}>{tx('删除', 'Delete')}</Button>
