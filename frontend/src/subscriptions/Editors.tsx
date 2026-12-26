@@ -185,8 +185,19 @@ export function ProfileEditor({ profile, catalog, initialClientId, onClose, onSh
   const [tab, setTab] = useState(openRouting ? 'routing' : 'sources');
   const [creating, setCreating] = useState<'group' | 'remote'>();
   const shareAfterSave = useRef(false);
+  const tabsAnchorRef = useRef<HTMLDivElement>(null);
   const [submitted, setSubmitted] = useState(false);
   const [preview, setPreview] = useState(false);
+  const handleTabChange = (nextTab: string) => {
+    setTab(nextTab);
+    requestAnimationFrame(() => {
+      const anchor = tabsAnchorRef.current;
+      const body = anchor?.closest('.ant-drawer-body');
+      if (!anchor || !body) return;
+      const delta = anchor.getBoundingClientRect().top - body.getBoundingClientRect().top;
+      if (delta < 0) body.scrollTop += delta;
+    });
+  };
   const { clients, groups, templates, externals, remotes, inbounds } = catalog;
   const currentDefault = catalog.profiles.find(p => p.clientId === draft.clientId && p.isDefault);
   const client = clients.find(c => c.id === draft.clientId);
@@ -259,7 +270,8 @@ export function ProfileEditor({ profile, catalog, initialClientId, onClose, onSh
           <ExportSettings options={draft.options} />
         </div>
       </div>
-      <Tabs className="sc-profile-tabs" activeKey={tab} onChange={setTab} items={[
+      <div ref={tabsAnchorRef} />
+      <Tabs className="sc-profile-tabs" activeKey={tab} onChange={handleTabChange} items={[
         { key: 'sources', label: tx('来源与授权', 'Sources'), children: <>
           <div className="mcui-switch-tile mcui-switch-tile--block" style={{ marginBottom: 12 }}>
             <div className="mcui-switch-tile-body">
