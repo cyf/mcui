@@ -485,6 +485,86 @@ body,
   background: var(--mcui-table-hover-bg) !important;
 }
 
+.mcui-mobile-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+
+.mcui-mobile-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--mcui-border);
+  background: var(--mcui-surface-subtle);
+}
+
+.mcui-mobile-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mcui-mobile-card-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.mcui-mobile-card-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--mcui-text);
+  overflow-wrap: anywhere;
+}
+
+.mcui-mobile-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--mcui-text-secondary);
+}
+
+.mcui-mobile-card-kv {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mcui-mobile-card-kv > span:first-child {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--mcui-text-secondary);
+}
+
+.mcui-mobile-card-val {
+  min-width: 0;
+  color: var(--mcui-text);
+  overflow-wrap: anywhere;
+}
+
+.mcui-mobile-card-actions {
+  display: flex;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--mcui-border);
+}
+
+.mcui-mobile-card-actions > .ant-btn {
+  flex: 1;
+  min-width: 0;
+}
+
 .ant-table-wrapper .ant-tag {
   white-space: nowrap;
 }

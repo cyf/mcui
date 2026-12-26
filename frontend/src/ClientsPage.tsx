@@ -5,16 +5,19 @@ import {
   Card,
   DatePicker,
   Dropdown,
+  Empty,
   Form,
   Grid,
   Input,
   InputNumber,
   Modal,
+  Pagination,
   Popover,
   Progress,
   Segmented,
   Select,
   Space,
+  Spin,
   Switch,
   Table,
   Tag,
@@ -462,6 +465,82 @@ export default function ClientsPage() {
     setModalOpen(true);
   };
 
+  const [mobilePage, setMobilePage] = useState(1);
+  const mobilePageSize = 20;
+  const mobileCurrent = Math.min(mobilePage, Math.max(1, Math.ceil(filteredClients.length / mobilePageSize)));
+
+  const clientMenuItems = (r: ClientItem) => [
+    {
+      key: 'traffic',
+      icon: <BarChartOutlined />,
+      label: tx('流量统计', 'Traffic history'),
+      onClick: () => setTrafficClient(r),
+    },
+    {
+      key: 'logs',
+      icon: <HistoryOutlined />,
+      label: tx('订阅访问日志', 'Subscription access logs'),
+      onClick: () => setSubLogsClient(r),
+    },
+    {
+      key: 'reset-sub',
+      icon: <KeyOutlined />,
+      label: tx('重置 SubID', 'Reset SubID'),
+      onClick: () => {
+        Modal.confirm({
+          title: tx(`重置客户端 ${r.email} 的 SubID？`, `Reset SubID for ${r.email}?`),
+          content: tx('原订阅链接和该客户端所有方案的分享链接将立即失效，请重新分发。', 'The original URL and all profile URLs for this client will stop working immediately. Share the new URLs after resetting.'),
+          okText: tx('确认重置', 'Reset SubID'),
+          cancelText: tx('取消', 'Cancel'),
+          okButtonProps: { danger: true },
+          onOk: () => resetSubIdMutation.mutate(r.id),
+        });
+      },
+    },
+    {
+      key: 'reset-traffic',
+      icon: <RetweetOutlined />,
+      label: tx('重置流量', 'Reset traffic'),
+      onClick: () => {
+        Modal.confirm({
+          title: tx(`清零客户端 ${r.email} 的已用流量？`, `Reset used traffic for ${r.email}?`),
+          content: tx('清零当前周期用量并同步至节点。仅因配额耗尽而停用的客户端将自动恢复。', 'Reset current usage and sync nodes. Only clients blocked solely by quota will resume.'),
+          okText: tx('确认清零', 'Reset'),
+          cancelText: tx('取消', 'Cancel'),
+          onOk: () => resetMutation.mutate(r.id),
+        });
+      },
+    },
+    { type: 'divider' as const },
+    {
+      key: 'delete',
+      icon: <DeleteOutlined />,
+      label: tx('删除客户端', 'Delete client'),
+      danger: true,
+      onClick: () => {
+        Modal.confirm({
+          title: tx(`确认删除客户端 ${r.email}？`, `Delete client ${r.email}?`),
+          content: tx('将删除该客户端的所有订阅方案，并从主控与关联节点移除凭据。', 'This deletes all subscription profiles for this client and removes credentials from the master and bound nodes.'),
+          okText: tx('确认删除', 'Delete'),
+          cancelText: tx('取消', 'Cancel'),
+          okButtonProps: { danger: true },
+          onOk: () => deleteMutation.mutate(r.id),
+        });
+      },
+    },
+  ];
+
+  const renderStatusLabel = (r: ClientItem) =>
+    r.enable
+      ? tx('启用', 'Enabled')
+      : ({
+          manual: tx('手动停用', 'Manual hold'),
+          quota: tx('流量耗尽', 'Quota reached'),
+          expired: tx('已过期', 'Expired'),
+          ldap: tx('LDAP 停用', 'LDAP hold'),
+          unknown: tx('停用（原因未知）', 'Unknown hold'),
+        })[r.disableReason ?? 'unknown'];
+
   return (
     <div className="mcui-page-shell">
       <div className="mcui-page-header">
@@ -516,6 +595,128 @@ export default function ClientsPage() {
           />
         </div>
 
+        {isMobile ? (
+          <div className="mcui-mobile-list">
+            {isLoading ? (
+              <div style={{ padding: 24, textAlign: 'center' }}><Spin /></div>
+            ) : filteredClients.length === 0 ? (
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={tx('暂无匹配的客户端', 'No matching clients')} />
+            ) : (
+              <>
+                {filteredClients.slice((mobileCurrent - 1) * mobilePageSize, mobileCurrent * mobilePageSize).map((r) => {
+                  const used = r.up + r.down;
+                  const pct = r.totalBytes > 0 ? Math.min(100, (used / r.totalBytes) * 100) : 0;
+                  const strokeColor = pct >= 100 ? 'var(--mcui-danger)' : pct >= 80 ? 'var(--mcui-warning)' : 'var(--mcui-accent)';
+                  const now = Date.now();
+                  const expired = r.expiryTime > 0 && r.expiryTime <= now;
+                  const expiringSoon = r.expiryTime > 0 && !expired && r.expiryTime - now < 7 * 86400 * 1000;
+                  const ids = r.inboundIds ?? [];
+                  const subUrl = subscriptionURL(r.subId);
+                  return (
+                    <div key={r.id} className="mcui-mobile-card">
+                      <div className="mcui-mobile-card-head">
+                        <div className="mcui-mobile-card-meta">
+                          <Tag color={r.enable ? 'success' : 'default'} style={{ marginInlineEnd: 0 }}>
+                            {renderStatusLabel(r)}
+                          </Tag>
+                          {expired && <Tag color="error" style={{ marginInlineEnd: 0 }}>{tx('已过期', 'Expired')}</Tag>}
+                          {expiringSoon && <Tag color="warning" style={{ marginInlineEnd: 0 }}>{tx('临期', 'Soon')}</Tag>}
+                        </div>
+                        <Dropdown trigger={['click']} menu={{ items: clientMenuItems(r) }}>
+                          <Button size="small" type="text" icon={<MoreOutlined />} aria-label={tx('更多操作', 'More actions')} />
+                        </Dropdown>
+                      </div>
+                      <div>
+                        <div className="mcui-mobile-card-title">{r.email}</div>
+                        {profileLink(r.id)}
+                        {r.comment && (
+                          <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 2 }}>
+                            {r.comment}
+                          </Typography.Text>
+                        )}
+                      </div>
+                      <div className="mcui-mobile-card-body">
+                        <div className="mcui-mobile-card-kv">
+                          <span>{tx('流量', 'Traffic')}</span>
+                          <div className="mcui-mobile-card-val" style={{ flex: 1 }}>
+                            <button
+                              type="button"
+                              className="client-traffic-link"
+                              onClick={() => setTrafficClient(r)}
+                            >
+                              <span className="mono">
+                                <BarChartOutlined /> {formatBytes(used)} / {r.totalBytes > 0 ? formatBytes(r.totalBytes) : tx('无限制', 'Unlimited')}
+                              </span>
+                              {r.totalBytes > 0 && <Progress percent={pct} size="small" showInfo={false} strokeColor={strokeColor} />}
+                            </button>
+                          </div>
+                        </div>
+                        <div className="mcui-mobile-card-kv">
+                          <span>{tx('到期', 'Expiry')}</span>
+                          <span className="mcui-mobile-card-val mono">
+                            {r.expiryTime <= 0 ? tx('长期有效', 'Never') : dayjs(r.expiryTime).format('YYYY-MM-DD HH:mm')}
+                          </span>
+                        </div>
+                        <div className="mcui-mobile-card-kv">
+                          <span>{tx('入站', 'Inbounds')}</span>
+                          <span className="mcui-mobile-card-val">
+                            {ids.length === 0 ? (
+                              <Typography.Text type="secondary">{tx('未绑定入站', 'No inbounds bound')}</Typography.Text>
+                            ) : (
+                              <Space size={[4, 4]} wrap>
+                                {ids.slice(0, 2).map((id) => {
+                                  const ib = inboundMap.get(id);
+                                  return (
+                                    <Tag key={id} color="blue" style={{ marginInlineEnd: 0 }}>
+                                      {ib ? `${ib.nodeName || `#${ib.nodeId}`} · ${ib.remark}` : `Inbound #${id}`}
+                                    </Tag>
+                                  );
+                                })}
+                                {ids.length > 2 && <Tag style={{ marginInlineEnd: 0 }}>+{ids.length - 2}</Tag>}
+                              </Space>
+                            )}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="mcui-mobile-card-actions">
+                        <Button
+                          size="small"
+                          icon={<CopyOutlined />}
+                          onClick={async () => {
+                            try {
+                              await copyToClipboard(subUrl);
+                              message.success(tx('订阅地址已复制', 'Subscription URL copied'));
+                            } catch (e) {
+                              message.error(e instanceof Error ? e.message : tx('复制失败', 'Copy failed'));
+                            }
+                          }}
+                        >
+                          {tx('复制订阅', 'Copy URL')}
+                        </Button>
+                        <Button size="small" icon={<QrcodeOutlined />} onClick={() => setSubClient(r)}>
+                          {tx('二维码', 'QR Code')}
+                        </Button>
+                        <Button size="small" icon={<EditOutlined />} onClick={() => openEdit(r)}>
+                          {tx('编辑', 'Edit')}
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+                <Pagination
+                  align="center"
+                  size="small"
+                  hideOnSinglePage
+                  showSizeChanger={false}
+                  current={mobileCurrent}
+                  pageSize={mobilePageSize}
+                  total={filteredClients.length}
+                  onChange={setMobilePage}
+                />
+              </>
+            )}
+          </div>
+        ) : (
         <Table
           rowKey="id"
           size="small"
@@ -529,13 +730,7 @@ export default function ClientsPage() {
               width: 144,
               render: (_, r) => (
                 <Tag color={r.enable ? 'success' : 'default'} style={{ marginInlineEnd: 0 }}>
-                  {r.enable ? tx('启用', 'Enabled') : ({
-                    manual: tx('手动停用', 'Manual hold'),
-                    quota: tx('流量耗尽', 'Quota reached'),
-                    expired: tx('已过期', 'Expired'),
-                    ldap: tx('LDAP 停用', 'LDAP hold'),
-                    unknown: tx('停用（原因未知）', 'Unknown hold'),
-                  })[r.disableReason ?? 'unknown']}
+                  {renderStatusLabel(r)}
                 </Tag>
               ),
             },
@@ -707,68 +902,7 @@ export default function ClientsPage() {
                     </Tooltip>
                     <Dropdown
                       trigger={['click']}
-                      menu={{
-                        items: [
-                          {
-                            key: 'traffic',
-                            icon: <BarChartOutlined />,
-                            label: tx('流量统计', 'Traffic history'),
-                            onClick: () => setTrafficClient(r),
-                          },
-                          {
-                            key: 'logs',
-                            icon: <HistoryOutlined />,
-                            label: tx('订阅访问日志', 'Subscription access logs'),
-                            onClick: () => setSubLogsClient(r),
-                          },
-                          {
-                            key: 'reset-sub',
-                            icon: <KeyOutlined />,
-                            label: tx('重置 SubID', 'Reset SubID'),
-                            onClick: () => {
-                              Modal.confirm({
-                                title: tx(`重置客户端 ${r.email} 的 SubID？`, `Reset SubID for ${r.email}?`),
-                                content: tx('原订阅链接和该客户端所有方案的分享链接将立即失效，请重新分发。', 'The original URL and all profile URLs for this client will stop working immediately. Share the new URLs after resetting.'),
-                                okText: tx('确认重置', 'Reset SubID'),
-                                cancelText: tx('取消', 'Cancel'),
-                                okButtonProps: { danger: true },
-                                onOk: () => resetSubIdMutation.mutate(r.id),
-                              });
-                            },
-                          },
-                          {
-                            key: 'reset-traffic',
-                            icon: <RetweetOutlined />,
-                            label: tx('重置流量', 'Reset traffic'),
-                            onClick: () => {
-                              Modal.confirm({
-                                title: tx(`清零客户端 ${r.email} 的已用流量？`, `Reset used traffic for ${r.email}?`),
-                                content: tx('清零当前周期用量并同步至节点。仅因配额耗尽而停用的客户端将自动恢复。', 'Reset current usage and sync nodes. Only clients blocked solely by quota will resume.'),
-                                okText: tx('确认清零', 'Reset'),
-                                cancelText: tx('取消', 'Cancel'),
-                                onOk: () => resetMutation.mutate(r.id),
-                              });
-                            },
-                          },
-                          { type: 'divider' },
-                          {
-                            key: 'delete',
-                            icon: <DeleteOutlined />,
-                            label: tx('删除客户端', 'Delete client'),
-                            danger: true,
-                            onClick: () => {
-                              Modal.confirm({
-                                title: tx(`确认删除客户端 ${r.email}？`, `Delete client ${r.email}?`),
-                                content: tx('将删除该客户端的所有订阅方案，并从主控与关联节点移除凭据。', 'This deletes all subscription profiles for this client and removes credentials from the master and bound nodes.'),
-                                okText: tx('确认删除', 'Delete'),
-                                cancelText: tx('取消', 'Cancel'),
-                                okButtonProps: { danger: true },
-                                onOk: () => deleteMutation.mutate(r.id),
-                              });
-                            },
-                          },
-                        ],
-                      }}
+                      menu={{ items: clientMenuItems(r) }}
                     >
                       <Button
                         size="small"
@@ -784,6 +918,7 @@ export default function ClientsPage() {
             },
           ]}
         />
+        )}
       </Card>
 
       <Modal

@@ -6,20 +6,24 @@ import {
   Card,
   Checkbox,
   Collapse,
+  Dropdown,
+  Empty,
   Form,
   Grid,
   Input,
   Modal,
+  Pagination,
   Popconfirm,
   Select,
   Space,
+  Spin,
   Table,
   Tag,
   Tooltip,
   Typography,
   message,
 } from 'antd';
-import { DeleteOutlined, PlusOutlined, ReloadOutlined, SafetyCertificateOutlined, SendOutlined } from '@ant-design/icons';
+import { DeleteOutlined, MoreOutlined, PlusOutlined, ReloadOutlined, SafetyCertificateOutlined, SendOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest, type ManagedCertificate, type NodeItem } from './api';
 import { useI18n, type TxFn } from './i18n';
@@ -316,6 +320,11 @@ export default function CertificatesPage() {
     },
   ];
 
+  const visibleCerts = focusedId ? certificates.filter((cert) => cert.id === focusedId) : certificates;
+  const [mobilePage, setMobilePage] = useState(1);
+  const mobilePageSize = 12;
+  const mobileCurrent = Math.min(mobilePage, Math.max(1, Math.ceil(visibleCerts.length / mobilePageSize)));
+
   return (
     <div className="mcui-page-shell">
       <div className="mcui-page-header">
@@ -391,16 +400,131 @@ export default function CertificatesPage() {
           ) : null
         }
       >
-        <Table
-          rowKey="id"
-          size="small"
-          loading={isLoading}
-          dataSource={focusedId ? certificates.filter((cert) => cert.id === focusedId) : certificates}
-          columns={columns}
-          pagination={{ pageSize: 12, hideOnSinglePage: true }}
-          scroll={{ x: 960 }}
-          locale={{ emptyText: focusedId ? tx('未找到该证书', 'Certificate not found') : tx('暂无托管证书，点击右上角「申请证书」开始签发', 'No certificates yet — click "Issue Certificate" to begin') }}
-        />
+        {isMobile ? (
+          <div className="mcui-mobile-list">
+            {isLoading ? (
+              <div style={{ padding: 24, textAlign: 'center' }}><Spin /></div>
+            ) : visibleCerts.length === 0 ? (
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description={focusedId ? tx('未找到该证书', 'Certificate not found') : tx('暂无托管证书，点击右上角「申请证书」开始签发', 'No certificates yet — click "Issue Certificate" to begin')}
+              />
+            ) : (
+              <>
+                {visibleCerts.slice((mobileCurrent - 1) * mobilePageSize, mobileCurrent * mobilePageSize).map((item) => {
+                  const st = renderCertStatus(item.status, tx);
+                  const credName = credentials.find((entry) => entry.id === item.cloudflareCredentialId)?.name;
+                  const deployedIds = Object.keys(item.nodePaths ?? {});
+                  return (
+                    <div key={item.id} className="mcui-mobile-card">
+                      <div className="mcui-mobile-card-head">
+                        <div className="mcui-mobile-card-meta">
+                          <Tag color={st.color} style={{ marginInlineEnd: 0 }}>{st.label}</Tag>
+                          <Tag style={{ marginInlineEnd: 0 }}>{item.challenge.toUpperCase()}</Tag>
+                          {credName && <Tag style={{ marginInlineEnd: 0 }}>{credName}</Tag>}
+                        </div>
+                        <Dropdown
+                          trigger={['click']}
+                          menu={{
+                            items: [
+                              {
+                                key: 'delete',
+                                icon: <DeleteOutlined />,
+                                label: tx('删除证书', 'Delete certificate'),
+                                danger: true,
+                                onClick: () => {
+                                  Modal.confirm({
+                                    title: tx('删除这张证书及 Master 上保存的密钥材料？', 'Delete this certificate and key material stored on Master?'),
+                                    content: tx('节点已部署的文件不会自动删除。', 'Files already deployed on nodes will not be removed.'),
+                                    okText: tx('删除', 'Delete'),
+                                    cancelText: tx('取消', 'Cancel'),
+                                    okButtonProps: { danger: true },
+                                    onOk: () => deleteMutation.mutate(item.id),
+                                  });
+                                },
+                              },
+                            ],
+                          }}
+                        >
+                          <Button size="small" type="text" icon={<MoreOutlined />} aria-label={tx('更多操作', 'More actions')} />
+                        </Dropdown>
+                      </div>
+                      <div className="mcui-mobile-card-title mono">{item.domains.join(', ')}</div>
+                      <div className="mcui-mobile-card-body">
+                        <div className="mcui-mobile-card-kv">
+                          <span>{tx('到期', 'Expiry')}</span>
+                          <span className="mcui-mobile-card-val mono">{formatDate(item.notAfter, tx)}</span>
+                        </div>
+                        <div className="mcui-mobile-card-kv">
+                          <span>{tx('节点', 'Nodes')}</span>
+                          <span className="mcui-mobile-card-val">
+                            {deployedIds.length === 0 ? (
+                              <Typography.Text type="secondary">{tx('尚未下发', 'Not deployed')}</Typography.Text>
+                            ) : (
+                              <Space size={[4, 4]} wrap>
+                                {deployedIds.map((nodeId) => (
+                                  <Tag key={nodeId} style={{ marginInlineEnd: 0 }}>
+                                    {nodes.find((node) => String(node.id) === nodeId)?.name ?? `${tx('节点', 'Node')} ${nodeId}`}
+                                  </Tag>
+                                ))}
+                              </Space>
+                            )}
+                          </span>
+                        </div>
+                        {item.lastError && (
+                          <Typography.Text type="danger" style={{ fontSize: 12, overflowWrap: 'anywhere' }}>
+                            {item.lastError}
+                          </Typography.Text>
+                        )}
+                      </div>
+                      <div className="mcui-mobile-card-actions">
+                        <Button
+                          size="small"
+                          icon={<SendOutlined />}
+                          onClick={() => {
+                            setDeploying(item);
+                            setDeployNodeIds(item.nodeIds);
+                          }}
+                        >
+                          {tx('下发', 'Deploy')}
+                        </Button>
+                        <Button
+                          size="small"
+                          icon={<ReloadOutlined />}
+                          loading={renewMutation.isPending && renewMutation.variables === item.id}
+                          onClick={() => renewMutation.mutate(item.id)}
+                        >
+                          {tx('续期', 'Renew')}
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+                <Pagination
+                  align="center"
+                  size="small"
+                  hideOnSinglePage
+                  showSizeChanger={false}
+                  current={mobileCurrent}
+                  pageSize={mobilePageSize}
+                  total={visibleCerts.length}
+                  onChange={setMobilePage}
+                />
+              </>
+            )}
+          </div>
+        ) : (
+          <Table
+            rowKey="id"
+            size="small"
+            loading={isLoading}
+            dataSource={visibleCerts}
+            columns={columns}
+            pagination={{ pageSize: 12, hideOnSinglePage: true }}
+            scroll={{ x: 960 }}
+            locale={{ emptyText: focusedId ? tx('未找到该证书', 'Certificate not found') : tx('暂无托管证书，点击右上角「申请证书」开始签发', 'No certificates yet — click "Issue Certificate" to begin') }}
+          />
+        )}
       </Card>
 
       <Modal

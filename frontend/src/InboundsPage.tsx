@@ -6,15 +6,18 @@ import {
   Checkbox,
   Collapse,
   Dropdown,
+  Empty,
   Form,
   Grid,
   Input,
   InputNumber,
   Modal,
+  Pagination,
   Popconfirm,
   Segmented,
   Select,
   Space,
+  Spin,
   Switch,
   Table,
   Tag,
@@ -1366,6 +1369,10 @@ export default function InboundsPage() {
 
   const duplicateTsubasa = activeCoreType === 'tsubasa' && hasTsubasaInbound(watchedNodeId, editing?.id);
 
+  const [mobilePage, setMobilePage] = useState(1);
+  const mobilePageSize = 20;
+  const mobileCurrent = Math.min(mobilePage, Math.max(1, Math.ceil(filtered.length / mobilePageSize)));
+
   return (
     <div className="mcui-page-shell">
       <div className="mcui-page-header">
@@ -1501,6 +1508,195 @@ export default function InboundsPage() {
           </div>
         </div>
 
+        {isMobile ? (
+          <div className="mcui-mobile-list">
+            {isLoading ? (
+              <div style={{ padding: 24, textAlign: 'center' }}><Spin /></div>
+            ) : filtered.length === 0 ? (
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={tx('暂无匹配的入站配置', 'No matching inbounds')} />
+            ) : (
+              <>
+                {filtered.slice((mobileCurrent - 1) * mobilePageSize, mobileCurrent * mobilePageSize).map((r, offsetIdx) => {
+                  const realIdx = (mobileCurrent - 1) * mobilePageSize + offsetIdx;
+                  const meta = getCoreDescriptor(r.coreType);
+                  const family: ConnectIPFamily = r.connectIpFamily === 'ipv6' ? 'ipv6' : 'ipv4';
+                  const nextFamily: ConnectIPFamily = family === 'ipv6' ? 'ipv4' : 'ipv6';
+                  const ipBusy = connectIPFamilyMutation.isPending && connectIPFamilyMutation.variables?.id === r.id;
+                  let sec = 'none';
+                  let net = '';
+                  try {
+                    const st = JSON.parse(r.streamSettings || '{}');
+                    sec = st.security || 'none';
+                    net = st.network || '';
+                  } catch {
+                    // ignore
+                  }
+                  const isReality = sec.toLowerCase() === 'reality';
+                  const watch = realityWatches[String(r.id)];
+                  return (
+                    <div key={r.id} className="mcui-mobile-card">
+                      <div className="mcui-mobile-card-head">
+                        <div className="mcui-mobile-card-meta">
+                          <Switch
+                            size="small"
+                            checked={r.enable}
+                            loading={toggleEnableMutation.isPending && toggleEnableMutation.variables?.id === r.id}
+                            onChange={() => toggleEnableMutation.mutate(r)}
+                          />
+                          <Tag color={meta.tagColor} style={{ marginInlineEnd: 0 }}>{meta.name}</Tag>
+                          <Tag color="blue" style={{ marginInlineEnd: 0 }}>{formatProtocolLabel(r.protocol)}</Tag>
+                          <button
+                            type="button"
+                            className={`mcui-ip-pill mono${family === 'ipv6' ? ' is-ipv6' : ''}`}
+                            disabled={ipBusy}
+                            aria-label={tx(`切换连接 IP（当前 ${family.toUpperCase()}）`, `Switch connect IP (currently ${family.toUpperCase()})`)}
+                            onClick={() => connectIPFamilyMutation.mutate({ id: r.id, family: nextFamily })}
+                          >
+                            {family === 'ipv6' ? 'IPv6' : 'IPv4'}
+                          </button>
+                        </div>
+                        <Dropdown
+                          trigger={['click']}
+                          menu={{
+                            items: [
+                              ...(sortMode === 'custom' && !hasActiveFilters
+                                ? [
+                                    {
+                                      key: 'up',
+                                      icon: <ArrowUpOutlined />,
+                                      label: tx('上移排序', 'Move up'),
+                                      disabled: realIdx <= 0 || reorderMutation.isPending,
+                                      onClick: () => moveInboundRow(r.id, -1),
+                                    },
+                                    {
+                                      key: 'down',
+                                      icon: <ArrowDownOutlined />,
+                                      label: tx('下移排序', 'Move down'),
+                                      disabled: realIdx < 0 || realIdx >= filtered.length - 1 || reorderMutation.isPending,
+                                      onClick: () => moveInboundRow(r.id, 1),
+                                    },
+                                    { type: 'divider' as const },
+                                  ]
+                                : []),
+                              {
+                                key: 'clone',
+                                icon: <CopyOutlined />,
+                                label: tx('克隆到节点', 'Clone to node'),
+                                onClick: () => openCloneMove('clone', r),
+                              },
+                              {
+                                key: 'move',
+                                icon: <SwapOutlined />,
+                                label: tx('迁移到节点', 'Migrate to node'),
+                                onClick: () => openCloneMove('move', r),
+                              },
+                              { type: 'divider' as const },
+                              {
+                                key: 'delete',
+                                icon: <DeleteOutlined />,
+                                label: tx('删除入站', 'Delete inbound'),
+                                danger: true,
+                                onClick: () => {
+                                  Modal.confirm({
+                                    title: tx('确认删除此入站？', 'Delete this inbound?'),
+                                    okText: tx('删除', 'Delete'),
+                                    cancelText: tx('取消', 'Cancel'),
+                                    okButtonProps: { danger: true },
+                                    onOk: () => deleteMutation.mutate(r.id),
+                                  });
+                                },
+                              },
+                            ],
+                          }}
+                        >
+                          <Button size="small" type="text" icon={<MoreOutlined />} aria-label={tx('更多操作', 'More actions')} />
+                        </Dropdown>
+                      </div>
+                      <div className="mcui-mobile-card-title">{r.remark}</div>
+                      <div className="mcui-mobile-card-body">
+                        <div className="mcui-mobile-card-kv">
+                          <span>{tx('节点', 'Node')}</span>
+                          <span className="mcui-mobile-card-val">
+                            <button
+                              type="button"
+                              className="mcui-row-link"
+                              style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', font: 'inherit' }}
+                              onClick={() => navigate(`/nodes/${r.nodeId}`)}
+                            >
+                              {r.nodeName || `#${r.nodeId}`}
+                            </button>
+                            {(net || sec !== 'none') && (
+                              <Space size={[4, 4]} wrap style={{ marginLeft: 6 }}>
+                                {net && <Tag style={{ marginInlineEnd: 0 }}>{net}</Tag>}
+                                {sec !== 'none' && <Tag color="purple" style={{ marginInlineEnd: 0 }}>{sec.toUpperCase()}</Tag>}
+                              </Space>
+                            )}
+                          </span>
+                        </div>
+                        <div className="mcui-mobile-card-kv">
+                          <span>{tx('监听', 'Listen')}</span>
+                          <span className="mcui-mobile-card-val mono">
+                            {r.coreType === 'mita' ? tx('全接口', 'All') : r.listen}:{formatInboundPort(r)}
+                          </span>
+                        </div>
+                        <div className="mcui-mobile-card-kv">
+                          <span>{tx('流量', 'Traffic')}</span>
+                          <span className="mcui-mobile-card-val mono">
+                            <span style={{ color: 'var(--mcui-success)' }}>↑</span> {formatBytes(r.up)}
+                            {' · '}
+                            <span style={{ color: 'var(--mcui-accent)' }}>↓</span> {formatBytes(r.down)}
+                            {' · '}
+                            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                              {r.clientCount ?? 0}{tx(' 人', ' clients')}
+                            </Typography.Text>
+                          </span>
+                        </div>
+                      </div>
+                      <div className="mcui-mobile-card-actions">
+                        <Button size="small" icon={<EditOutlined />} onClick={() => openEdit(r)}>
+                          {tx('编辑', 'Edit')}
+                        </Button>
+                        <Button size="small" icon={<GlobalOutlined />} onClick={() => setHostDrawerInbound(r)}>
+                          Host{r.hostRuleCount ? ` (${r.hostRuleCount})` : ''}
+                        </Button>
+                        {isReality ? (
+                          <Button
+                            size="small"
+                            icon={<SafetyOutlined />}
+                            style={{
+                              color: watch?.lastCheckedAt
+                                ? watch.lastOk
+                                  ? 'var(--mcui-success)'
+                                  : 'var(--mcui-danger)'
+                                : undefined,
+                            }}
+                            onClick={() => setRealityWatchInbound(r)}
+                          >
+                            {tx('巡检', 'Watch')}
+                          </Button>
+                        ) : (
+                          <Button size="small" icon={<CopyOutlined />} onClick={() => openCloneMove('clone', r)}>
+                            {tx('克隆', 'Clone')}
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+                <Pagination
+                  align="center"
+                  size="small"
+                  hideOnSinglePage
+                  showSizeChanger={false}
+                  current={mobileCurrent}
+                  pageSize={mobilePageSize}
+                  total={filtered.length}
+                  onChange={setMobilePage}
+                />
+              </>
+            )}
+          </div>
+        ) : (
         <Table
           rowKey="id"
           size="small"
@@ -1778,6 +1974,7 @@ export default function InboundsPage() {
             },
           ]}
         />
+        )}
       </Card>
 
       <Modal
