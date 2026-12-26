@@ -135,7 +135,7 @@ export default function Externals() {
             setIds([...selected]);
           }}>{tx('本页', 'This page')}</Checkbox>
         <span className="sub-meta">{tx(`已选 ${ids.length} / ${matches.length}`, `Selected ${ids.length} / ${matches.length}`)}</span>
-        {!!ids.length && <Button size="small" type="link" onClick={() => setIds([])}>{tx('清空', 'Clear')}</Button>}
+        {!!ids.length && <Button size="small" type="text" className="mcui-subtle-btn" onClick={() => setIds([])}>{tx('清空', 'Clear')}</Button>}
         {(['enable', 'disable', 'delete'] as const).map(action => <Button key={action} size="small" danger={action === 'delete'}
           disabled={!ids.length || ids.length > 500} onClick={() => start(action)}>{actions[action]}</Button>)}
         {ids.length > 500 && <span>{tx('每次最多 500 项', 'Limit: 500 per batch')}</span>}

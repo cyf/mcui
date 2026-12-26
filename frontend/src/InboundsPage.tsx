@@ -1389,7 +1389,7 @@ export default function InboundsPage() {
             'No nodes have a proxy core installed yet. Open a node on the Nodes page and install a core before creating inbounds.',
           )}
           action={
-            <Button size="small" type="link" onClick={() => navigate('/nodes')}>
+            <Button size="small" onClick={() => navigate('/nodes')}>
               {tx('前往节点管理', 'Go to Nodes')}
             </Button>
           }
@@ -1465,8 +1465,9 @@ export default function InboundsPage() {
 
             {hasActiveFilters && (
               <Button
-                type="link"
+                type="text"
                 size="small"
+                className="mcui-subtle-btn"
                 onClick={() => {
                   updateFilters({ nodeId: 0, core: 'all' });
                   setProtocolFilter('all');
@@ -1554,10 +1555,10 @@ export default function InboundsPage() {
               render: (v, r) => (
                 <Tooltip title={v || `#${r.nodeId}`}>
                   <Button
-                    type="link"
+                    type="text"
                     size="small"
-                    className="mcui-ellipsis"
-                    style={{ paddingInline: 0, maxWidth: '100%' }}
+                    className="mcui-ellipsis mcui-row-link"
+                    style={{ paddingInline: 4, maxWidth: '100%' }}
                     onClick={() => navigate(`/nodes/${r.nodeId}`)}
                   >
                     {v || `#${r.nodeId}`}

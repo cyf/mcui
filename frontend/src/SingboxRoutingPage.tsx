@@ -700,8 +700,9 @@ export default function SingboxRoutingPage({
           <div className="mcui-table-actions">
             <Tooltip title={tx(`测试出站连通性 (${probeMode.toUpperCase()})`, `Test outbound connectivity (${probeMode.toUpperCase()})`)}>
               <Button
-                type="link"
+                type="text"
                 size="small"
+                className="mcui-subtle-btn"
                 icon={<ThunderboltOutlined />}
                 loading={probingTags.includes(row.tag)}
                 disabled={!selectedNode?.online}
@@ -709,8 +710,9 @@ export default function SingboxRoutingPage({
               />
             </Tooltip>
             <Button
-              type="link"
+              type="text"
               size="small"
+              className="mcui-subtle-btn"
               icon={<EditOutlined />}
               onClick={() => {
                 setEditingObIdx(row.__idx);
@@ -721,8 +723,9 @@ export default function SingboxRoutingPage({
               {tx('编辑', 'Edit')}
             </Button>
             <Button
-              type="link"
+              type="text"
               size="small"
+              className="mcui-subtle-btn"
               onClick={() =>
                 mutateTemplate((draft) => {
                   const clone = JSON.parse(JSON.stringify(row)) as SingboxOutbound & { __idx?: number };
@@ -744,7 +747,7 @@ export default function SingboxRoutingPage({
                 });
               }}
             >
-              <Button type="link" size="small" danger icon={<DeleteOutlined />} />
+              <Button type="text" size="small" className="mcui-subtle-btn" danger icon={<DeleteOutlined />} />
             </Popconfirm>
           </div>
         );

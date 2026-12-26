@@ -286,7 +286,7 @@ export function ProfileEditor({ profile, catalog, initialClientId, onClose, onSh
               })} value={draft.inboundIds} onChange={inboundIds => setDraft({ ...draft, inboundIds })}
                 placeholder={tx('按节点、协议或名称查找已授权入站', 'Search authorized inbounds by node, protocol or name')} /> },
             { key: 'groups', label: tx('分组', 'Groups') + ` · ${draft.groupIds.length}`, children: <>
-              <Button type="link" icon={<PlusOutlined />} onClick={() => setCreating('group')} disabled={!inbounds.length}>
+              <Button size="small" type="dashed" icon={<PlusOutlined />} style={{ marginBottom: 10 }} onClick={() => setCreating('group')} disabled={!inbounds.length}>
                 {tx('新建并选中分组（独立保存）', 'Create and select group (saved separately)')}
               </Button>
               <OrderedPicker choices={groups.map(g => {
@@ -307,7 +307,7 @@ export function ProfileEditor({ profile, catalog, initialClientId, onClose, onSh
             { key: 'remotes', label: tx('远程订阅', 'Remote') + ` · ${draft.remoteIds.length}`, children: <>
               <p className="sub-meta">{tx('最多 8 个。会向客户端分发上游凭据，不受本地入站授权限制；上游流量不计入面板。',
                 'Up to 8. Shares upstream credentials independently of local bindings. Upstream usage is not metered here.')}</p>
-              <Button type="link" icon={<PlusOutlined />} onClick={() => setCreating('remote')} disabled={draft.remoteIds.length >= 8}>
+              <Button size="small" type="dashed" icon={<PlusOutlined />} style={{ marginBottom: 10 }} onClick={() => setCreating('remote')} disabled={draft.remoteIds.length >= 8}>
                 {tx('新建并选中远程订阅（独立保存）', 'Create and select feed (saved separately)')}
               </Button>
               <OrderedPicker limit={8} choices={remotes.map(r => ({ id: r.id, name: r.name, detail: tx(`${r.count} 个节点`, `${r.count} nodes`) }))}

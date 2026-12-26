@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Alert, Button, Card, Empty, InputNumber, Modal, Segmented, Space, Typography, message } from 'antd';
+import { SettingOutlined } from '@ant-design/icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest, formatSpeed } from './api';
 import { useI18n } from './i18n';
@@ -122,7 +123,7 @@ export default function NodePerformance({ nodeId }: { nodeId: number }) {
     { key: 'disk', label: tx('磁盘', 'Disk'), color: '#ee9636' },
   ];
   return <Card className="mcui-card" size="small" title={tx('性能历史', 'Performance history')}
-    extra={history.data && <Button type="link" size="small" onClick={() => setDays(history.data!.retentionDays)}>{tx('全局保留策略', 'Global retention')}</Button>}>
+    extra={history.data && <Button size="small" icon={<SettingOutlined />} onClick={() => setDays(history.data!.retentionDays)}>{tx('全局保留策略', 'Global retention')}</Button>}>
     <Space orientation="vertical" size={12} style={{ width: '100%' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
         <Segmented size="small" options={[{ value: 'usage', label: tx('使用率', 'Usage') }, { value: 'net', label: tx('网卡速率', 'Network') }]}

@@ -547,7 +547,7 @@ export default function OverviewPage() {
           </Space>
         }
         extra={
-          <Button type="link" size="small" onClick={() => navigate('/nodes')}>
+          <Button size="small" onClick={() => navigate('/nodes')}>
             {tx('全部节点', 'All Nodes')} <RightOutlined />
           </Button>
         }
@@ -669,15 +669,15 @@ export default function OverviewPage() {
             {
               title: tx('快捷操作', 'Actions'),
               key: 'actions',
-              width: 112,
+              width: 132,
               fixed: 'right',
               align: 'right',
               render: (_, r) => (
                 <div className="mcui-table-actions" onClick={(e) => e.stopPropagation()}>
-                  <Button type="link" size="small" style={{ paddingInline: 4 }} onClick={() => navigate(`/nodes/${r.id}`)}>
+                  <Button type="text" size="small" className="mcui-subtle-btn" onClick={() => navigate(`/nodes/${r.id}`)}>
                     {tx('详情', 'Details')}
                   </Button>
-                  <Button type="link" size="small" style={{ paddingInline: 4 }} onClick={() => navigate(`/inbounds?node=${r.id}`)}>
+                  <Button type="text" size="small" className="mcui-subtle-btn" onClick={() => navigate(`/inbounds?node=${r.id}`)}>
                     {tx('入站', 'Inbounds')}
                   </Button>
                 </div>

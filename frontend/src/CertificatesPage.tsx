@@ -382,7 +382,7 @@ export default function CertificatesPage() {
         }
         extra={
           focusedId ? (
-            <Button size="small" type="link" onClick={() => setSearchParams({}, { replace: true })}>
+            <Button size="small" onClick={() => setSearchParams({}, { replace: true })}>
               {tx('查看全部证书', 'Show all certificates')}
             </Button>
           ) : null
@@ -455,7 +455,7 @@ export default function CertificatesPage() {
             <>
               <Form.Item name="cloudflareCredentialId" preserve={false}
                 label={tx('Cloudflare 凭据', 'Cloudflare credential')}
-                extra={<Button type="link" size="small" onClick={() => setCredentialOpen(true)}>{tx('新增或管理凭据', 'Add or manage credentials')}</Button>}>
+                extra={<Button size="small" style={{ marginTop: 4 }} onClick={() => setCredentialOpen(true)}>{tx('新增或管理凭据', 'Add or manage credentials')}</Button>}>
                 <Select allowClear placeholder={tx('手动输入（仅此证书）', 'Manual token for this certificate only')}
                   options={credentials.map(({ id, name }) => ({ value: id, label: name }))} />
               </Form.Item>

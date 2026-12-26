@@ -82,7 +82,7 @@ function GroupInboundPicker({ inboundMap }: { inboundMap: Map<number, InboundIte
   });
   if (groups.isError) {
     return <div>{tx('无法加载订阅分组', 'Could not load subscription groups')}
-      <Button size="small" type="link" onClick={() => groups.refetch()}>{tx('重试', 'Retry')}</Button>
+      <Button size="small" type="text" className="mcui-subtle-btn" onClick={() => groups.refetch()}>{tx('重试', 'Retry')}</Button>
     </div>;
   }
   const options = (groups.data ?? []).map(group => {
@@ -493,8 +493,9 @@ export default function ClientsPage() {
             {focusedId && <Tag color="blue" style={{ marginInlineEnd: 0 }}>{tx('客户端', 'Client')} #{focusedId}</Tag>}
             {(focusedId || keyword.trim().length > 0 || statusFilter !== 'all') && (
               <Button
-                type="link"
+                type="text"
                 size="small"
+                className="mcui-subtle-btn"
                 onClick={() => updateClientFilters({ q: '', status: 'all' })}
               >
                 {tx('重置筛选', 'Reset')}
@@ -812,18 +813,18 @@ export default function ClientsPage() {
                 {inbounds.length > 0 && (
                   <Space size={4}>
                     <Button
-                      type="link"
+                      type="text"
                       size="small"
-                      style={{ padding: 0, height: 'auto' }}
+                      className="mcui-subtle-btn"
                       onClick={() => form.setFieldValue('inboundIds', inbounds.map((i) => i.id))}
                     >
                       {tx(`全选 (${inbounds.length})`, `Select All (${inbounds.length})`)}
                     </Button>
                     <Typography.Text type="secondary">/</Typography.Text>
                     <Button
-                      type="link"
+                      type="text"
                       size="small"
-                      style={{ padding: 0, height: 'auto' }}
+                      className="mcui-subtle-btn"
                       onClick={() => form.setFieldValue('inboundIds', [])}
                     >
                       {tx('清空', 'Clear')}

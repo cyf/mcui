@@ -503,7 +503,7 @@ export default function NodesPage() {
               style={{ maxWidth: 320, width: '100%' }}
             />
             {(keyword.trim().length > 0 || statusFilter !== 'all') && (
-              <Button type="link" size="small" onClick={() => updateNodeFilters({ q: '', status: 'all' })}>
+              <Button type="text" size="small" className="mcui-subtle-btn" onClick={() => updateNodeFilters({ q: '', status: 'all' })}>
                 {tx('重置筛选', 'Reset')}
               </Button>
             )}
@@ -834,9 +834,9 @@ export default function NodesPage() {
                     </Tag>
                     <Button
                       size="small"
-                      type="link"
+                      type="text"
+                      className="mcui-subtle-btn"
                       icon={<EditOutlined />}
-                      style={{ paddingInline: 4 }}
                       onClick={() => {
                         syncServiceDraft(savedAgentService);
                         setServiceEditing(true);
@@ -1198,10 +1198,11 @@ export default function NodesPage() {
                     {activeNode.agentService || DEFAULT_AGENT_SERVICE}
                   </span>
                   <Button
-                    type="link"
+                    type="text"
                     size="small"
+                    className="mcui-subtle-btn"
                     icon={<EditOutlined />}
-                    style={{ paddingInline: 2, height: 'auto', flexShrink: 0 }}
+                    style={{ flexShrink: 0 }}
                     onClick={() => openCommandsModal(activeNode, { editService: true })}
                   >
                     {tx('更改', 'Change')}

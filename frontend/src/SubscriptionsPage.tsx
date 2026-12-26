@@ -130,7 +130,7 @@ function CatalogTab({ resource }: { resource: Resource }) {
               { value: 'clash', label: tx('已配置分流或覆写', 'Clash routing or overrides') },
             ]} />
           <span className="sub-meta">{tx(`${items.length} / ${profiles.length} 个方案`, `${items.length} / ${profiles.length} profiles`)}</span>
-          {(keyword || status !== 'all' || !!clientId) && <Button type="link" onClick={() => { changeClient(); setStatus('all'); setSearch(''); }}>
+          {(keyword || status !== 'all' || !!clientId) && <Button size="small" type="text" className="mcui-subtle-btn" onClick={() => { changeClient(); setStatus('all'); setSearch(''); }}>
             {tx('重置筛选', 'Reset filters')}
           </Button>}
         </div>}
@@ -164,7 +164,7 @@ function CatalogTab({ resource }: { resource: Resource }) {
                   <div>{ordered.slice(0, 3).join(' → ') || '—'}{ordered.length > 3 && ` … +${ordered.length - 3}`}</div>
                 </div>
                 {profile && <div className="sc-routing-link">
-                  <Button type="link" size="small" onClick={() => { setOpenRouting(true); setEditing(profile); }}>
+                  <Button size="small" onClick={() => { setOpenRouting(true); setEditing(profile); }}>
                     {profile.options.clashRouting?.preset ? presets[profile.options.clashRouting.preset]
                       : hasClashOptions(profile.options) ? tx('自定义 Clash', 'Custom Clash') : tx('配置分流', 'Set routing')}
                   </Button>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Alert, Button, Card, Form, Input, InputNumber, Modal, Progress, Select, Space, Tag, Typography, message } from 'antd';
+import { EditOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest, formatBytes } from './api';
 import { useI18n } from './i18n';
@@ -74,7 +75,7 @@ export function NodeAssetCard({ asset, failed }: { asset?: Asset; failed: boolea
     setOpen(true);
   };
   return <Card size="small" className="mcui-card" title={tx('服务器资产', 'Server asset')}
-    extra={<Button type="link" size="small" onClick={edit}>{tx('编辑资产', 'Edit asset')}</Button>}>
+    extra={<Button size="small" icon={<EditOutlined />} onClick={edit}>{tx('编辑资产', 'Edit asset')}</Button>}>
     <Space orientation="vertical" size={10} style={{ width: '100%' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
         <AssetSummary asset={asset} />

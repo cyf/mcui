@@ -290,7 +290,7 @@ export default function InboundRealityWatchModal({ inbound, onClose }: RealityWa
                   width: 96,
                   align: 'right',
                   render: (_, r) => (
-                    <Button size="small" type="link" disabled={!r.ok} onClick={() => appendSpare(r.target)}>
+                    <Button size="small" disabled={!r.ok} onClick={() => appendSpare(r.target)}>
                       {tx('加入备用', 'Add Spare')}
                     </Button>
                   ),

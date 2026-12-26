@@ -842,6 +842,36 @@ body,
   text-decoration: underline;
 }
 
+.mcui-subtle-btn.ant-btn {
+  color: var(--mcui-text-secondary);
+  border-radius: 6px;
+  padding-inline: 8px;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.mcui-table-actions .mcui-subtle-btn.ant-btn {
+  padding-inline: 6px;
+}
+
+.mcui-subtle-btn.ant-btn:not(:disabled):hover {
+  color: var(--mcui-accent) !important;
+  background: var(--mcui-accent-soft) !important;
+}
+
+.mcui-subtle-btn.ant-btn.ant-btn-dangerous:not(:disabled):hover {
+  color: var(--mcui-danger) !important;
+  background: rgba(239, 68, 68, 0.1) !important;
+}
+
+.ant-btn-link {
+  border-radius: 6px;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.ant-btn-link:not(:disabled):hover {
+  background: var(--mcui-accent-soft);
+}
+
 .mcui-core-slot-card--idle {
   background: var(--mcui-surface-subtle) !important;
   border-style: dashed !important;

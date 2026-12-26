@@ -51,7 +51,7 @@ export default function OrderedPicker({ choices, value, onChange, placeholder, l
         <div>
           <div className="sc-picker-head">
             <strong>{tx('可选', 'Available')} · {available.length}</strong>
-            <Button size="small" type="link" disabled={!available.length || !slots}
+            <Button size="small" type="text" className="mcui-subtle-btn" disabled={!available.length || !slots}
               onClick={() => onChange([...value, ...available.slice(0, slots).map(item => item.id)])}>
               {!slots && limit ? tx('已达上限', 'Limit reached') : slots < available.length ? tx(`添加前 ${slots} 项`, `Add first ${slots}`) : tx('添加全部匹配项', 'Add all matches')}
             </Button>
@@ -69,7 +69,7 @@ export default function OrderedPicker({ choices, value, onChange, placeholder, l
         <div>
           <div className="sc-picker-head">
             <strong>{tx('已选顺序', 'Selected order')} · {value.length}</strong>
-            <Button size="small" type="link" disabled={!value.length} onClick={() => onChange([])}>{tx('清空', 'Clear')}</Button>
+            <Button size="small" type="text" className="mcui-subtle-btn" disabled={!value.length} onClick={() => onChange([])}>{tx('清空', 'Clear')}</Button>
           </div>
           <div className="sc-choices">
             {!value.length && <div className="sub-meta">{tx('点击可选项，按顺序添加', 'Choose items to add them in order')}</div>}
