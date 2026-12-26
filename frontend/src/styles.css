@@ -839,6 +839,40 @@ body,
   color: var(--mcui-text-secondary);
 }
 
+.mcui-user-avatar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.14s ease;
+}
+
+.mcui-user-avatar-btn .mcui-user-avatar {
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
+}
+
+.mcui-user-avatar-btn:active {
+  transform: scale(0.94);
+}
+
+.mcui-status-dot-inline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
 .mcui-status-dot-btn {
   display: inline-flex;
   align-items: center;
@@ -1573,7 +1607,12 @@ body,
 
 @media (max-width: 640px) {
   .mcui-header {
-    padding: 0 14px !important;
+    padding: 0 12px !important;
+    gap: 8px;
+  }
+
+  .mcui-header-right {
+    gap: 4px;
   }
 
   .mcui-content {

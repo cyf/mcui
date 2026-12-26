@@ -4,6 +4,7 @@ import {
   Card,
   ConfigProvider,
   Drawer,
+  Dropdown,
   Grid,
   Layout,
   Menu,
@@ -604,7 +605,7 @@ export default function App() {
                 <Tooltip title={wsConnected ? tx('WebSocket 实时状态推送已连接', 'WebSocket live updates connected') : tx('实时通道重连中', 'Reconnecting live channel')}>
                   {isMobile ? (
                     <span
-                      className="mcui-status-dot-btn"
+                      className="mcui-status-dot-inline"
                       role="status"
                       aria-label={wsConnected ? tx('实时同步已连接', 'Live sync connected') : tx('实时通道重连中', 'Reconnecting live channel')}
                     >
@@ -625,7 +626,7 @@ export default function App() {
                     aria-label={tx('切换界面语言', 'Switch language')}
                     onClick={toggleLang}
                   >
-                    {lang === 'en' ? 'EN' : '中'}
+                    {!isMobile && (lang === 'en' ? 'EN' : '中')}
                   </Button>
                 </Tooltip>
                 <Tooltip title={themeModeSwitchLabel}>
@@ -645,30 +646,62 @@ export default function App() {
                     onClick={toggleThemeMode}
                   />
                 </Tooltip>
-                <span className="mcui-header-divider" aria-hidden="true" />
-                <div className="mcui-user-pill">
-                  <span className="mcui-user-avatar" aria-hidden="true">
-                    {(user.username || 'A').slice(0, 1)}
-                  </span>
-                  <Typography.Text
-                    strong
-                    className="mcui-ellipsis"
-                    style={{ fontSize: 12.5, maxWidth: isMobile ? 84 : 140 }}
-                    title={user.username}
+                {isMobile ? (
+                  <Dropdown
+                    trigger={['click']}
+                    placement="bottomRight"
+                    menu={{
+                      items: [
+                        { key: 'user', label: user.username, disabled: true },
+                        { type: 'divider' },
+                        {
+                          key: 'logout',
+                          icon: <LogoutOutlined />,
+                          label: tx('退出登录', 'Sign out'),
+                          danger: true,
+                          onClick: handleLogout,
+                        },
+                      ],
+                    }}
                   >
-                    {user.username}
-                  </Typography.Text>
-                  <Tooltip title={tx('退出登录', 'Sign out')}>
-                    <Button
-                      type="text"
-                      size="small"
-                      shape="circle"
-                      icon={<LogoutOutlined />}
-                      aria-label={tx('退出登录', 'Sign out')}
-                      onClick={handleLogout}
-                    />
-                  </Tooltip>
-                </div>
+                    <button
+                      type="button"
+                      className="mcui-user-avatar-btn"
+                      aria-label={tx(`账号菜单：${user.username}`, `Account menu: ${user.username}`)}
+                    >
+                      <span className="mcui-user-avatar" aria-hidden="true">
+                        {(user.username || 'A').slice(0, 1)}
+                      </span>
+                    </button>
+                  </Dropdown>
+                ) : (
+                  <>
+                    <span className="mcui-header-divider" aria-hidden="true" />
+                    <div className="mcui-user-pill">
+                      <span className="mcui-user-avatar" aria-hidden="true">
+                        {(user.username || 'A').slice(0, 1)}
+                      </span>
+                      <Typography.Text
+                        strong
+                        className="mcui-ellipsis"
+                        style={{ fontSize: 12.5, maxWidth: 140 }}
+                        title={user.username}
+                      >
+                        {user.username}
+                      </Typography.Text>
+                      <Tooltip title={tx('退出登录', 'Sign out')}>
+                        <Button
+                          type="text"
+                          size="small"
+                          shape="circle"
+                          icon={<LogoutOutlined />}
+                          aria-label={tx('退出登录', 'Sign out')}
+                          onClick={handleLogout}
+                        />
+                      </Tooltip>
+                    </div>
+                  </>
+                )}
               </div>
             </Layout.Header>
 
