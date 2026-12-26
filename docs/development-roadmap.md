@@ -119,7 +119,7 @@ flowchart TD
   - **路径化 SPA 路由**：拆分独立视图路由（`/overview`、`/nodes`、`/nodes/:id`、`/inbounds`、`/routing`、`/clients`、`/subscriptions`、`/settings`、`/login`），配合后端 `spaHandler` 保障浏览器前进/后退、刷新直达与资源缓存策略。
   - **核心视图与多节点 / 多内核体验**：
     - **概览仪表盘**（`/overview`）：动态汇总节点与多内核部署状态。
-    - **节点与内核插槽管理**（`/nodes`、`/nodes/:id`）：搜索与在线状态过滤、详情抽屉 URL 同步，基于节点上报插槽列表动态渲染 `CoreSlotCard`（支持多内核独立版本目录查询/刷新、安装、启停、重启、日志查看、Xray 路由跳转与卸载）。
+    - **节点与内核插槽管理**（`/nodes`、`/nodes/:id`）：搜索与在线状态过滤、详情抽屉 URL 同步，抽屉顶部展示紧凑主机摘要并通过「内核插槽 / 监控与资产」双标签页组织；基于节点上报插槽列表动态渲染 `CoreSlotCard`（未安装槽位与版本升级面板按需展开，支持多内核独立版本目录查询/刷新、安装、启停、重启、日志查看、路由跳转与卸载）。
     - **入站管理**（`/inbounds`）：支持按节点与内核类型筛选（同步 `?node=`、`?core=` 参数）；新建/编辑入站采用「节点 → 已装内核 → 协议与传输」级联编排，基于 `cores.ts` 内核能力注册表动态切换字段，并提供「可视化表单 / JSON 配置」双模式以平滑适配后续接入的新内核。
     - **多内核路由与出站**（`/routing`）：统一采用「先选节点 → 再选内核」级联编排。Xray 支持 `outbounds`（分享链接秒转表单/JSON、批量 Base64 订阅导入、面板节点导入、Hysteria2/WireGuard/Multi-hop `dialerProxy`）、`RoutingBasic` 基础分流与规则启停、`Balancers`（含自动 `_bl_` 回环与 `Observatory`/`BurstObservatory` 联动）、`DNS`/`FakeDNS` 与多分区高级 JSON 编排；sing-box（`?core=sing-box`）已同步对齐 4 标签页编排，支持分享链接解析/批量及跨节点导入、`detour` 链式代理、`endpoints`、路由预设与 SRS 规则集可视化、`urltest`/`selector` 出站组测速、DNS 预设、分区高级 JSON 及一键恢复默认（`DELETE /api/nodes/{id}/singbox-config`）。
     - **证书管理**（`/certificates`）：Let’s Encrypt HTTP-01 / Cloudflare DNS-01 申请、自动续期、节点选择与 Yamux 下发；支持[多组 Cloudflare 凭据与节点 IP 快速解析](technical-reference.md#证书管理与-acme)；Xray / sing-box TLS 入站引用托管证书 ID。
