@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Alert, Button, Drawer, Form, Input, Modal, Select, Switch, Tabs, message } from 'antd';
 import { ArrowDownOutlined, ArrowUpOutlined, CloseOutlined, EyeOutlined, PlusOutlined } from '@ant-design/icons';
 import { formatInboundPort, formatProtocolLabel } from '../cores';
@@ -22,14 +22,15 @@ interface EditorProps {
   onPreview?: () => void;
   onShare?: () => void;
   dirty?: boolean;
+  bodyClassName?: string;
 }
 
-function Editor({ title, children, error, pending, onSave, onClose, onPreview, onShare, dirty }: EditorProps) {
+function Editor({ title, children, error, pending, onSave, onClose, onPreview, onShare, dirty, bodyClassName }: EditorProps) {
   const { tx } = useI18n();
   const [confirm, setConfirm] = useState(false);
   const close = () => dirty ? setConfirm(true) : onClose();
   return (
-    <Drawer open title={title} size={820} classNames={{ body: 'sc-editor-body' }} mask={{ closable: false }} onClose={pending ? undefined : close}
+    <Drawer open title={title} size={820} classNames={{ body: bodyClassName ? `sc-editor-body ${bodyClassName}` : 'sc-editor-body' }} mask={{ closable: false }} onClose={pending ? undefined : close}
       footer={<div className="sub-rows">
         {error && <Alert type="error" showIcon title={error} />}
         <div className="sc-editor-actions">
@@ -186,18 +187,51 @@ export function ProfileEditor({ profile, catalog, initialClientId, onClose, onSh
   const [creating, setCreating] = useState<'group' | 'remote'>();
   const shareAfterSave = useRef(false);
   const tabsAnchorRef = useRef<HTMLDivElement>(null);
+  const pinIntentRef = useRef<{ pin: boolean; clampedTop: number | null }>({ pin: false, clampedTop: null });
+  const isFirstTabRef = useRef(true);
   const [submitted, setSubmitted] = useState(false);
   const [preview, setPreview] = useState(false);
-  const handleTabChange = (nextTab: string) => {
-    setTab(nextTab);
-    requestAnimationFrame(() => {
-      const anchor = tabsAnchorRef.current;
-      const body = anchor?.closest('.ant-drawer-body');
-      if (!anchor || !body) return;
-      const delta = anchor.getBoundingClientRect().top - body.getBoundingClientRect().top;
-      if (delta < 0) body.scrollTop += delta;
-    });
+  const getAnchorTop = () => {
+    const anchor = tabsAnchorRef.current;
+    const body = anchor?.closest('.ant-drawer-body');
+    if (!anchor || !body) return null;
+    const top = Math.ceil(anchor.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop);
+    return { body, top };
   };
+  const handleTabChange = (nextTab: string) => {
+    const pos = getAnchorTop();
+    if (pos) {
+      const { body, top } = pos;
+      const wasClamped = pinIntentRef.current.clampedTop !== null && Math.abs(body.scrollTop - pinIntentRef.current.clampedTop) <= 2;
+      pinIntentRef.current = {
+        pin: body.scrollTop >= top - 2 || wasClamped,
+        clampedTop: null,
+      };
+    }
+    setTab(nextTab);
+  };
+  useLayoutEffect(() => {
+    if (isFirstTabRef.current) {
+      isFirstTabRef.current = false;
+      return;
+    }
+    if (!pinIntentRef.current.pin) return;
+    const snap = () => {
+      const pos = getAnchorTop();
+      if (!pos) return;
+      const { body, top } = pos;
+      if (Math.abs(body.scrollTop - top) > 0.5) {
+        body.scrollTo({ top, behavior: 'instant' });
+      }
+      pinIntentRef.current = {
+        pin: false,
+        clampedTop: body.scrollTop < top - 1 ? body.scrollTop : null,
+      };
+    };
+    snap();
+    const raf = requestAnimationFrame(snap);
+    return () => cancelAnimationFrame(raf);
+  }, [tab]);
   const { clients, groups, templates, externals, remotes, inbounds } = catalog;
   const currentDefault = catalog.profiles.find(p => p.clientId === draft.clientId && p.isDefault);
   const client = clients.find(c => c.id === draft.clientId);
@@ -242,32 +276,35 @@ export function ProfileEditor({ profile, catalog, initialClientId, onClose, onSh
   }
   return (
     <Editor title={profile ? tx('编辑订阅', 'Edit profile') : tx('新建订阅', 'New profile')}
+      bodyClassName="sc-profile-editor-body"
       pending={save.isPending} onClose={onClose} error={(submitted && error) || save.error?.message}
       dirty={JSON.stringify(initial) !== JSON.stringify(draft)} onShare={draft.enabled ? () => submit(false, true) : undefined}
       onSave={() => submit(false)} onPreview={() => submit(true)}>
-      <div className="mcui-form-grid-2-switch" style={{ marginBottom: 14 }}>
-        <Form.Item label={tx('订阅名称', 'Profile name')} htmlFor="sc-profile-name" required>
-          <Input id="sc-profile-name" value={draft.name} maxLength={64} onChange={e => setDraft({ ...draft, name: e.target.value })} />
-        </Form.Item>
-        <Form.Item label={tx('客户端', 'Client')} htmlFor="sc-client" required>
-          <Select id="sc-client" showSearch={{ optionFilterProp: 'label' }} disabled={!!profile}
-            placeholder={tx('选择客户端，保存后不可更改', 'Choose a client (cannot be changed later)')}
-            value={draft.clientId || undefined} onChange={clientId => setDraft({ ...draft, clientId, isDefault: false, inboundIds: [], externalIds: client ? [] : draft.externalIds, remoteIds: client ? [] : draft.remoteIds })}
-            options={clients.map(c => ({ value: c.id, label: `${c.email} · #${c.id}${c.enable ? '' : tx('（停用）', ' (disabled)')}` }))} />
-        </Form.Item>
-        <Form.Item label={tx('启用', 'Enabled')} htmlFor="sc-enabled">
-          <Switch id="sc-enabled" checked={draft.enabled} onChange={enabled => setDraft({ ...draft, enabled })} />
-        </Form.Item>
-      </div>
-      <div className="sc-draft-bar">
-        <div className="sc-draft-meta">
-          <span>{tx(`本地已授权 ${count}/${candidates.size} · 外部 ${externalCount}/${draft.externalIds.length} · 远程 ${draft.remoteIds.length}`, `Authorized ${count}/${candidates.size} · External ${externalCount}/${draft.externalIds.length} · Remote ${draft.remoteIds.length}`)}</span>
-          <span className="sc-draft-sep" aria-hidden="true">·</span>
-          <span>{draft.isDefault ? tx('同步客户端原地址', 'Also on original URL') : tx('独立分享地址', 'Separate URL')}</span>
+      <div className="sc-profile-top">
+        <div className="mcui-form-grid-2-switch" style={{ marginBottom: 14 }}>
+          <Form.Item label={tx('订阅名称', 'Profile name')} htmlFor="sc-profile-name" required>
+            <Input id="sc-profile-name" value={draft.name} maxLength={64} onChange={e => setDraft({ ...draft, name: e.target.value })} />
+          </Form.Item>
+          <Form.Item label={tx('客户端', 'Client')} htmlFor="sc-client" required>
+            <Select id="sc-client" showSearch={{ optionFilterProp: 'label' }} disabled={!!profile}
+              placeholder={tx('选择客户端，保存后不可更改', 'Choose a client (cannot be changed later)')}
+              value={draft.clientId || undefined} onChange={clientId => setDraft({ ...draft, clientId, isDefault: false, inboundIds: [], externalIds: client ? [] : draft.externalIds, remoteIds: client ? [] : draft.remoteIds })}
+              options={clients.map(c => ({ value: c.id, label: `${c.email} · #${c.id}${c.enable ? '' : tx('（停用）', ' (disabled)')}` }))} />
+          </Form.Item>
+          <Form.Item label={tx('启用', 'Enabled')} htmlFor="sc-enabled">
+            <Switch id="sc-enabled" checked={draft.enabled} onChange={enabled => setDraft({ ...draft, enabled })} />
+          </Form.Item>
         </div>
-        <div className="sc-draft-actions">
-          <ImportSettings kind="mcui-options" apply={options => { setDraft(d => ({ ...d, options })); setTab('routing'); }} />
-          <ExportSettings options={draft.options} />
+        <div className="sc-draft-bar">
+          <div className="sc-draft-meta">
+            <span>{tx(`本地已授权 ${count}/${candidates.size} · 外部 ${externalCount}/${draft.externalIds.length} · 远程 ${draft.remoteIds.length}`, `Authorized ${count}/${candidates.size} · External ${externalCount}/${draft.externalIds.length} · Remote ${draft.remoteIds.length}`)}</span>
+            <span className="sc-draft-sep" aria-hidden="true">·</span>
+            <span>{draft.isDefault ? tx('同步客户端原地址', 'Also on original URL') : tx('独立分享地址', 'Separate URL')}</span>
+          </div>
+          <div className="sc-draft-actions">
+            <ImportSettings kind="mcui-options" apply={options => { setDraft(d => ({ ...d, options })); setTab('routing'); }} />
+            <ExportSettings options={draft.options} />
+          </div>
         </div>
       </div>
       <div ref={tabsAnchorRef} />

@@ -215,10 +215,24 @@ button.sc-choice:focus-visible {
   padding: var(--sc-drawer-py) var(--sc-drawer-px) !important;
 }
 
+.sc-profile-editor-body {
+  padding-top: 0 !important;
+  overflow-anchor: none;
+}
+
+.sc-profile-top {
+  padding-top: var(--sc-drawer-py);
+  padding-bottom: 12px;
+}
+
+.sc-profile-top .sc-draft-bar {
+  margin-bottom: 0;
+}
+
 .sc-profile-tabs > .ant-tabs-nav {
   position: sticky;
-  top: calc(-1 * var(--sc-drawer-py));
-  z-index: 3;
+  top: 0;
+  z-index: 5;
   margin-inline: calc(-1 * var(--sc-drawer-px));
   padding-inline: var(--sc-drawer-px);
   padding-top: 6px;
