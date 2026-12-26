@@ -189,6 +189,27 @@ export function resolveIsDark(mode: ThemeMode, systemPrefersDark: boolean): bool
   return systemPrefersDark;
 }
 
+export function getNextThemeMode(mode: ThemeMode): ThemeMode {
+  if (mode === 'light') return 'dark';
+  if (mode === 'dark') return 'system';
+  return 'light';
+}
+
+export function getThemeModeName(mode: ThemeMode, tx: TxFn = tr): string {
+  if (mode === 'light') return tx('浅色', 'light');
+  if (mode === 'dark') return tx('深色', 'dark');
+  return tx('跟随系统', 'system');
+}
+
+export function getThemeModeSwitchLabel(mode: ThemeMode, tx: TxFn = tr): string {
+  const current = getThemeModeName(mode, tx);
+  const next = getThemeModeName(getNextThemeMode(mode), tx);
+  return tx(
+    `当前为${current}模式，点击切换到${next}模式`,
+    `Current: ${current}. Click to switch to ${next}.`,
+  );
+}
+
 export function applyThemeToDocument(config: ThemeConfig, resolvedDark: boolean): void {
   const root = document.documentElement;
   const palette = getPaletteMeta(config.palette);

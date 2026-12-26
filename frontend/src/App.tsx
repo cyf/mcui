@@ -22,6 +22,7 @@ import {
   BranchesOutlined,
   ClusterOutlined,
   DashboardOutlined,
+  DesktopOutlined,
   GlobalOutlined,
   LogoutOutlined,
   MenuFoldOutlined,
@@ -87,7 +88,9 @@ function prefetchRoute(pathname: string) {
 import {
   applyThemeToDocument,
   buildAntdTheme,
+  getNextThemeMode,
   getSystemPrefersDark,
+  getThemeModeSwitchLabel,
   loadThemeConfig,
   resolveIsDark,
   saveThemeConfig,
@@ -240,9 +243,10 @@ export default function App() {
     saveThemeConfig(themeConfig, isDark);
   }, [themeConfig, isDark]);
 
-  const toggleDarkMode = () => {
-    setThemeConfig((prev) => ({ ...prev, mode: isDark ? 'light' : 'dark' }));
+  const toggleThemeMode = () => {
+    setThemeConfig((prev) => ({ ...prev, mode: getNextThemeMode(prev.mode) }));
   };
+  const themeModeSwitchLabel = getThemeModeSwitchLabel(themeConfig.mode, tx);
 
   const antdTheme = useMemo(() => buildAntdTheme(themeConfig, isDark), [themeConfig, isDark]);
 
@@ -511,8 +515,8 @@ export default function App() {
               path="/login"
               element={
                 <LoginView
-                  isDark={isDark}
-                  onToggleTheme={toggleDarkMode}
+                  themeMode={themeConfig.mode}
+                  onToggleTheme={toggleThemeMode}
                   onSuccess={(u) => {
                     setUser(u);
                     navigate(loginRedirectTarget, { replace: true });
@@ -623,13 +627,21 @@ export default function App() {
                     {lang === 'en' ? 'EN' : '中'}
                   </Button>
                 </Tooltip>
-                <Tooltip title={isDark ? tx('切换浅色模式', 'Light mode') : tx('切换深色模式', 'Dark mode')}>
+                <Tooltip title={themeModeSwitchLabel}>
                   <Button
                     type="text"
                     size="small"
-                    icon={isDark ? <SunOutlined /> : <MoonOutlined />}
-                    aria-label={isDark ? tx('切换浅色模式', 'Light mode') : tx('切换深色模式', 'Dark mode')}
-                    onClick={toggleDarkMode}
+                    icon={
+                      themeConfig.mode === 'system' ? (
+                        <DesktopOutlined />
+                      ) : themeConfig.mode === 'dark' ? (
+                        <MoonOutlined />
+                      ) : (
+                        <SunOutlined />
+                      )
+                    }
+                    aria-label={themeModeSwitchLabel}
+                    onClick={toggleThemeMode}
                   />
                 </Tooltip>
                 <span className="mcui-header-divider" aria-hidden="true" />

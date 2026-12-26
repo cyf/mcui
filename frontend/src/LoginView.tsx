@@ -1,18 +1,20 @@
 import { Alert, Button, Card, Form, Input, Space, Tooltip, Typography, message } from 'antd';
-import { GlobalOutlined, LockOutlined, MoonOutlined, SafetyOutlined, SunOutlined, UserOutlined } from '@ant-design/icons';
+import { DesktopOutlined, GlobalOutlined, LockOutlined, MoonOutlined, SafetyOutlined, SunOutlined, UserOutlined } from '@ant-design/icons';
 import { useState } from 'react';
 import { ApiError, apiRequest, type User } from './api';
 import BrandLogo from './BrandLogo';
 import { useI18n } from './i18n';
+import { getThemeModeSwitchLabel, type ThemeMode } from './theme';
 
 interface LoginViewProps {
-  isDark: boolean;
+  themeMode: ThemeMode;
   onToggleTheme: () => void;
   onSuccess: (user: User) => void;
 }
 
-export default function LoginView({ isDark, onToggleTheme, onSuccess }: LoginViewProps) {
+export default function LoginView({ themeMode, onToggleTheme, onSuccess }: LoginViewProps) {
   const { lang, toggleLang, tx } = useI18n();
+  const themeModeSwitchLabel = getThemeModeSwitchLabel(themeMode, tx);
   const [loading, setLoading] = useState(false);
   const [totpRequired, setTotpRequired] = useState(false);
 
@@ -55,11 +57,19 @@ export default function LoginView({ isDark, onToggleTheme, onSuccess }: LoginVie
               {lang === 'en' ? 'EN' : '中'}
             </Button>
           </Tooltip>
-          <Tooltip title={isDark ? tx('切换浅色模式', 'Light mode') : tx('切换深色模式', 'Dark mode')}>
+          <Tooltip title={themeModeSwitchLabel}>
             <Button
               shape="circle"
-              icon={isDark ? <SunOutlined /> : <MoonOutlined />}
-              aria-label={isDark ? tx('切换浅色模式', 'Light mode') : tx('切换深色模式', 'Dark mode')}
+              icon={
+                themeMode === 'system' ? (
+                  <DesktopOutlined />
+                ) : themeMode === 'dark' ? (
+                  <MoonOutlined />
+                ) : (
+                  <SunOutlined />
+                )
+              }
+              aria-label={themeModeSwitchLabel}
               onClick={onToggleTheme}
             />
           </Tooltip>
