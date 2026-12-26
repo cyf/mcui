@@ -693,6 +693,7 @@ export function BackupMigrationPanel() {
             <input
               ref={restoreInputRef}
               hidden
+              style={{ display: 'none' }}
               type="file"
               accept=".tar.gz,.tgz,.bak"
               onChange={(e) => setRestoreFile(e.target.files?.[0] ?? null)}
@@ -907,6 +908,7 @@ export function BackupMigrationPanel() {
             <input
               ref={xuiInputRef}
               hidden
+              style={{ display: 'none' }}
               type="file"
               accept=".db,.sqlite,.sqlite3"
               onChange={(e) => setXuiFile(e.target.files?.[0] ?? null)}

@@ -89,7 +89,7 @@ export function ImportSettings(props: ImportProps) {
     setFile(undefined);
   };
   return <>
-    <input ref={input} hidden type="file" accept=".json,application/json" onChange={e => {
+    <input ref={input} hidden style={{ display: 'none' }} type="file" accept=".json,application/json" onChange={e => {
       const source = e.target.files?.[0];
       e.target.value = '';
       if (source) void read(source);

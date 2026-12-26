@@ -234,7 +234,7 @@ export function ProfileEditor({ profile, catalog, initialClientId, onClose, onSh
       pending={save.isPending} onClose={onClose} error={(submitted && error) || save.error?.message}
       dirty={JSON.stringify(initial) !== JSON.stringify(draft)} onShare={draft.enabled ? () => submit(false, true) : undefined}
       onSave={() => submit(false)} onPreview={() => submit(true)}>
-      <div className="mcui-form-grid-2-switch">
+      <div className="mcui-form-grid-2-switch" style={{ marginBottom: 14 }}>
         <Form.Item label={tx('订阅名称', 'Profile name')} htmlFor="sc-profile-name" required>
           <Input id="sc-profile-name" value={draft.name} maxLength={64} onChange={e => setDraft({ ...draft, name: e.target.value })} />
         </Form.Item>
@@ -248,13 +248,16 @@ export function ProfileEditor({ profile, catalog, initialClientId, onClose, onSh
           <Switch id="sc-enabled" checked={draft.enabled} onChange={enabled => setDraft({ ...draft, enabled })} />
         </Form.Item>
       </div>
-      <div className="sc-draft-info">
-        <span>{tx(`本地已授权 ${count}/${candidates.size} · 外部 ${externalCount}/${draft.externalIds.length} · 远程 ${draft.remoteIds.length}`, `Authorized ${count}/${candidates.size} · External ${externalCount}/${draft.externalIds.length} · Remote ${draft.remoteIds.length}`)}</span>
-        <span>{draft.isDefault ? tx('同步客户端原地址', 'Also on original URL') : tx('独立分享地址', 'Separate URL')}</span>
-      </div>
-      <div className="sub-actions">
-        <ImportSettings kind="mcui-options" apply={options => { setDraft(d => ({ ...d, options })); setTab('routing'); }} />
-        <ExportSettings options={draft.options} />
+      <div className="sc-draft-bar">
+        <div className="sc-draft-meta">
+          <span>{tx(`本地已授权 ${count}/${candidates.size} · 外部 ${externalCount}/${draft.externalIds.length} · 远程 ${draft.remoteIds.length}`, `Authorized ${count}/${candidates.size} · External ${externalCount}/${draft.externalIds.length} · Remote ${draft.remoteIds.length}`)}</span>
+          <span className="sc-draft-sep" aria-hidden="true">·</span>
+          <span>{draft.isDefault ? tx('同步客户端原地址', 'Also on original URL') : tx('独立分享地址', 'Separate URL')}</span>
+        </div>
+        <div className="sc-draft-actions">
+          <ImportSettings kind="mcui-options" apply={options => { setDraft(d => ({ ...d, options })); setTab('routing'); }} />
+          <ExportSettings options={draft.options} />
+        </div>
       </div>
       <Tabs className="sc-profile-tabs" activeKey={tab} onChange={setTab} items={[
         { key: 'sources', label: tx('来源与授权', 'Sources'), children: <>

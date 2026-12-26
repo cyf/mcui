@@ -171,23 +171,45 @@ button.sc-choice:focus-visible {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
 }
 
-.sc-draft-info {
+.sc-draft-bar {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 6px 12px;
-  padding: 8px 12px;
-  background: var(--mcui-surface-subtle);
+  gap: 8px 14px;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  background: var(--mcui-surface);
+  border: 1px solid var(--mcui-border);
   border-radius: 8px;
+}
+
+.sc-draft-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
   color: var(--mcui-text-secondary);
-  font-size: 13px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.sc-draft-sep {
+  opacity: 0.55;
+}
+
+.sc-draft-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .sc-profile-tabs > .ant-tabs-nav {
   position: sticky;
   top: 0;
   z-index: 3;
-  background: var(--mcui-surface);
+  background: var(--mcui-surface-elevated);
 }
 
 .sc-profile-tabs .ant-input-number {
