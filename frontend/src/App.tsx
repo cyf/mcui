@@ -431,32 +431,22 @@ export default function App() {
   const renderNavBrand = (collapsed: boolean) => (
     <Link
       to="/overview"
+      className={`mcui-nav-brand${collapsed ? ' is-collapsed' : ''}`}
       onClick={(e) => {
         if (!isModifiedClick(e)) {
           e.preventDefault();
           guardNavigate('/overview');
         }
       }}
-      style={{
-        height: 58,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: collapsed ? 'center' : 'flex-start',
-        gap: 10,
-        padding: collapsed ? '0 12px' : '0 18px',
-        borderBottom: '1px solid var(--mcui-border)',
-        textDecoration: 'none',
-        color: 'inherit',
-      }}
     >
-      <BrandLogo size={30} />
+      <BrandLogo size={28} />
       {!collapsed && (
         <div style={{ lineHeight: 1.15, overflow: 'hidden' }}>
           <Typography.Text strong style={{ fontSize: 15, letterSpacing: 0.3, display: 'block' }}>
             MCUI
           </Typography.Text>
           <Typography.Text type="secondary" style={{ fontSize: 11, display: 'block' }}>
-            Multi-Core Panel
+            Control Plane
           </Typography.Text>
         </div>
       )}
@@ -595,15 +585,13 @@ export default function App() {
                     onClick={() => (isMobile ? setMobileMenuOpen(true) : setSiderCollapsed((c) => !c))}
                   />
                 </Tooltip>
-                <div className="mcui-header-title-wrap">
-                  <Typography.Text strong className="mcui-header-title" style={{ fontSize: 14.5 }}>
-                    {activeRouteMeta?.label ?? tx('MCUI 控制面板', 'MCUI Panel')}
-                  </Typography.Text>
-                  {!isMobile && activeRouteMeta?.subtitle && (
-                    <Typography.Text type="secondary" className="mcui-header-subtitle" style={{ fontSize: 12 }}>
-                      {activeRouteMeta.subtitle}
-                    </Typography.Text>
+                <div className="mcui-header-crumb">
+                  {activeRouteMeta?.icon && (
+                    <span className="mcui-header-crumb-icon">{activeRouteMeta.icon}</span>
                   )}
+                  <span className="mcui-header-title">
+                    {activeRouteMeta?.label ?? tx('MCUI 控制面板', 'MCUI Panel')}
+                  </span>
                 </div>
               </div>
 
@@ -619,7 +607,7 @@ export default function App() {
                     </span>
                   ) : (
                     <span className="mcui-status-pill" role="status">
-                      <span className={`mcui-dot ${wsConnected ? 'mcui-dot-online' : 'mcui-dot-warn'}`} />
+                      <span className={`mcui-dot mcui-dot-sm ${wsConnected ? 'mcui-dot-online' : 'mcui-dot-warn'}`} />
                       {wsConnected ? tx('实时同步', 'Live') : tx('重连中', 'Syncing')}
                     </span>
                   )}
@@ -638,27 +626,36 @@ export default function App() {
                 <Tooltip title={isDark ? tx('切换浅色模式', 'Light mode') : tx('切换深色模式', 'Dark mode')}>
                   <Button
                     type="text"
+                    size="small"
                     icon={isDark ? <SunOutlined /> : <MoonOutlined />}
                     aria-label={isDark ? tx('切换浅色模式', 'Light mode') : tx('切换深色模式', 'Dark mode')}
                     onClick={toggleDarkMode}
                   />
                 </Tooltip>
-                <Typography.Text
-                  strong
-                  className="mcui-ellipsis"
-                  style={{ fontSize: 13, maxWidth: isMobile ? 96 : 160 }}
-                  title={user.username}
-                >
-                  {user.username}
-                </Typography.Text>
-                <Tooltip title={tx('退出登录', 'Sign out')}>
-                  <Button
-                    type="text"
-                    icon={<LogoutOutlined />}
-                    aria-label={tx('退出登录', 'Sign out')}
-                    onClick={handleLogout}
-                  />
-                </Tooltip>
+                <span className="mcui-header-divider" aria-hidden="true" />
+                <div className="mcui-user-pill">
+                  <span className="mcui-user-avatar" aria-hidden="true">
+                    {(user.username || 'A').slice(0, 1)}
+                  </span>
+                  <Typography.Text
+                    strong
+                    className="mcui-ellipsis"
+                    style={{ fontSize: 12.5, maxWidth: isMobile ? 84 : 140 }}
+                    title={user.username}
+                  >
+                    {user.username}
+                  </Typography.Text>
+                  <Tooltip title={tx('退出登录', 'Sign out')}>
+                    <Button
+                      type="text"
+                      size="small"
+                      shape="circle"
+                      icon={<LogoutOutlined />}
+                      aria-label={tx('退出登录', 'Sign out')}
+                      onClick={handleLogout}
+                    />
+                  </Tooltip>
+                </div>
               </div>
             </Layout.Header>
 

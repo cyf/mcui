@@ -74,16 +74,16 @@ export default function LoginView({ isDark, onToggleTheme, onSuccess }: LoginVie
           borderRadius: 16,
           boxShadow: 'var(--mcui-shadow-md)',
         }}
-        styles={{ body: { padding: '32px 28px 28px' } }}
+        styles={{ body: { padding: '32px 28px 26px' } }}
       >
-        <div style={{ textAlign: 'center', marginBottom: 28 }}>
-          <div style={{ marginBottom: 14 }}>
-            <BrandLogo size={46} shadow="0 8px 18px -6px var(--mcui-accent-shadow)" />
+        <div style={{ textAlign: 'center', marginBottom: 24 }}>
+          <div style={{ marginBottom: 12, display: 'inline-flex' }}>
+            <BrandLogo size={44} shadow="0 8px 18px -6px var(--mcui-accent-shadow)" />
           </div>
-          <Typography.Title level={4} style={{ margin: '0 0 4px' }}>
+          <Typography.Title level={4} style={{ margin: '0 0 4px', letterSpacing: -0.2 }}>
             {tx('MCUI 分布式面板', 'MCUI Control Plane')}
           </Typography.Title>
-          <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+          <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
             {tx('轻量化多节点 · 零端口 Agent 集中控制面', 'Lightweight Multi-Node · Zero-Port Agent Panel')}
           </Typography.Text>
         </div>
