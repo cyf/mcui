@@ -1121,28 +1121,37 @@ export default function NodesPage() {
             <div className="mcui-node-summary-grid">
               <div className="mcui-node-summary-item">
                 <div className="mcui-node-summary-label">{tx('连接地址', 'Endpoint')}</div>
-                <Tooltip title={activeNode.publicHost || activeNode.publicIpv4 || '-'}>
-                  <div className="mcui-node-summary-value mono">
-                    {activeNode.publicHost || tx('自动使用公网 IP', 'Auto (public IP)')}
-                  </div>
-                </Tooltip>
+                <div className="mcui-node-summary-value mono">
+                  {activeNode.publicHost || tx('自动使用公网 IP', 'Auto (public IP)')}
+                </div>
               </div>
               <div className="mcui-node-summary-item">
                 <div className="mcui-node-summary-label">{tx('公网 IPv4 / IPv6', 'Public IPv4 / IPv6')}</div>
-                <Tooltip title={[activeNode.publicIpv4, activeNode.publicIpv6].filter(Boolean).join(' / ') || '-'}>
-                  <div className="mcui-node-summary-value mono">
-                    {[activeNode.publicIpv4, activeNode.publicIpv6].filter(Boolean).join(' / ') || '-'}
-                  </div>
-                </Tooltip>
+                <div className="mcui-node-summary-stack mono">
+                  {activeNode.publicIpv4 || activeNode.publicIpv6 ? (
+                    <>
+                      {activeNode.publicIpv4 && (
+                        <div className="mcui-node-summary-line">{activeNode.publicIpv4}</div>
+                      )}
+                      {activeNode.publicIpv6 && (
+                        <div className="mcui-node-summary-line is-secondary">{activeNode.publicIpv6}</div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="mcui-node-summary-line">-</div>
+                  )}
+                </div>
               </div>
               <div className="mcui-node-summary-item">
                 <div className="mcui-node-summary-label">{tx('主机 / 系统架构', 'Host / OS & Arch')}</div>
-                <Tooltip title={`${activeNode.hostname || '-'} · ${activeNode.os ? `${activeNode.os}/${activeNode.arch}` : '-'}`}>
-                  <div className="mcui-node-summary-value mono">
-                    {activeNode.hostname || '-'}
-                    {activeNode.os ? ` (${activeNode.os}/${activeNode.arch})` : ''}
-                  </div>
-                </Tooltip>
+                <div className="mcui-node-summary-stack mono">
+                  <div className="mcui-node-summary-line">{activeNode.hostname || '-'}</div>
+                  {activeNode.os && (
+                    <div className="mcui-node-summary-line is-secondary">
+                      {activeNode.os}/{activeNode.arch}
+                    </div>
+                  )}
+                </div>
               </div>
               <div className="mcui-node-summary-item">
                 <div className="mcui-node-summary-label">{tx('Agent 版本', 'Agent Version')}</div>
@@ -1184,7 +1193,7 @@ export default function NodesPage() {
               </div>
               <div className="mcui-node-summary-item">
                 <div className="mcui-node-summary-label">{tx('Agent 服务名', 'Agent Service')}</div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                   <span className="mcui-node-summary-value mono">
                     {activeNode.agentService || DEFAULT_AGENT_SERVICE}
                   </span>
@@ -1201,14 +1210,19 @@ export default function NodesPage() {
               </div>
               <div className="mcui-node-summary-item">
                 <div className="mcui-node-summary-label">{tx('内存 / 累计流量', 'Memory / Total Traffic')}</div>
-                <Tooltip
-                  title={`${tx('内存', 'MEM')}: ${activeNode.memTotal > 0 ? `${formatBytes(activeNode.memUsed)} / ${formatBytes(activeNode.memTotal)}` : '-'} · ↑ ${formatBytes(activeNode.netUpTotal)} / ↓ ${formatBytes(activeNode.netDownTotal)}`}
-                >
-                  <div className="mcui-node-summary-value mono">
-                    {activeNode.memTotal > 0 ? `${formatBytes(activeNode.memUsed)}/${formatBytes(activeNode.memTotal)}` : '-'}
-                    {' · '}↑{formatBytes(activeNode.netUpTotal)} ↓{formatBytes(activeNode.netDownTotal)}
+                <div className="mcui-node-summary-stack mono">
+                  <div className="mcui-node-summary-line">
+                    {activeNode.memTotal > 0 ? `${formatBytes(activeNode.memUsed)} / ${formatBytes(activeNode.memTotal)}` : '-'}
                   </div>
-                </Tooltip>
+                  <div className="mcui-node-summary-line mcui-node-summary-traffic">
+                    <span>
+                      <span style={{ color: 'var(--mcui-success)' }}>↑</span> {formatBytes(activeNode.netUpTotal)}
+                    </span>
+                    <span>
+                      <span style={{ color: 'var(--mcui-accent)' }}>↓</span> {formatBytes(activeNode.netDownTotal)}
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
 
