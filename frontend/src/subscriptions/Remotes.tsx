@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Empty, Input, Pagination, Skeleton, Tag, Tooltip } from 'antd';
-import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import { ClockCircleOutlined, DeleteOutlined, EditOutlined, HistoryOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 import { apiRequest } from '../api';
 import { useI18n } from '../i18n';
 import type { Profile, Remote } from './model';
@@ -64,8 +64,8 @@ export default function Remotes() {
               </div>
               <div className="sc-row-actions">
                 <Button size="small" icon={<ReloadOutlined />} onClick={() => setAction({ kind: 'refresh', remote })}>{tx('刷新', 'Refresh')}</Button>
-                <Button size="small" onClick={() => setAction({ kind: 'schedule', remote })}>{tx('定时', 'Schedule')}</Button>
-                <Button size="small" onClick={() => setAction({ kind: 'history', remote })}>{tx('历史', 'History')}</Button>
+                <Button size="small" icon={<ClockCircleOutlined />} onClick={() => setAction({ kind: 'schedule', remote })}>{tx('定时', 'Schedule')}</Button>
+                <Button size="small" icon={<HistoryOutlined />} onClick={() => setAction({ kind: 'history', remote })}>{tx('历史', 'History')}</Button>
                 <Button size="small" icon={<EditOutlined />} onClick={() => setAction({ kind: 'save', remote })}>{tx('编辑', 'Edit')}</Button>
                 <Tooltip title={hint}><Button size="small" danger disabled={!!refs.length} icon={<DeleteOutlined />}
                   onClick={() => setAction({ kind: 'delete', remote })}>{tx('删除', 'Delete')}</Button></Tooltip>

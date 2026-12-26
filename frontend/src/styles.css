@@ -1736,6 +1736,10 @@ body,
   box-shadow: var(--mcui-shadow-3d-inset);
 }
 
+[data-theme-style='3d'] .ant-input-affix-wrapper > .ant-input {
+  box-shadow: none !important;
+}
+
 [data-theme-style='3d'] .ant-modal-content,
 [data-theme-style='3d'] .ant-drawer-content {
   background: var(--mcui-surface-3d) !important;
