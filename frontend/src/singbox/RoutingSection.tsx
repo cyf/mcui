@@ -5,6 +5,7 @@ import {
   DeleteOutlined,
   EditOutlined,
   ImportOutlined,
+  MoreOutlined,
   PlusOutlined,
 } from '@ant-design/icons';
 import {
@@ -13,6 +14,7 @@ import {
   Dropdown,
   Empty,
   Form,
+  Grid,
   Input,
   Modal,
   Popconfirm,
@@ -173,6 +175,8 @@ export default function SingboxRoutingSection({
   clientEmailOptions,
 }: SingboxRoutingSectionProps) {
   const { tx } = useI18n();
+  const screens = Grid.useBreakpoint();
+  const isMobile = screens.md === false;
   const [ruleModalOpen, setRuleModalOpen] = useState(false);
 
   const ruleActions = getSingboxRuleActions(tx);
@@ -605,6 +609,104 @@ export default function SingboxRoutingSection({
         </Space>
       </div>
 
+      {isMobile ? (
+        <div className="mcui-mobile-list" style={{ padding: 0 }}>
+          {rules.length === 0 ? (
+            <Empty description={tx('暂无路由规则，将全部走默认出站', 'No routing rules; all traffic uses the default outbound')} />
+          ) : (
+            rules.map((row, idx) => {
+              const act = row.action || 'route';
+              const color = act === 'reject' ? 'red' : act === 'sniff' || act === 'hijack-dns' ? 'purple' : 'blue';
+              return (
+                <div key={idx} className="mcui-mobile-card">
+                  <div className="mcui-mobile-card-head">
+                    <div className="mcui-mobile-card-meta">
+                      <Text type="secondary" className="mono" style={{ fontSize: 12 }}>#{idx + 1}</Text>
+                      <Tag color={color} style={{ marginInlineEnd: 0 }}>{act}</Tag>
+                      {row.outbound && <Tag color="geekblue" className="mono" style={{ marginInlineEnd: 0 }}>{row.outbound}</Tag>}
+                    </div>
+                    <Dropdown
+                      trigger={['click']}
+                      menu={{
+                        items: [
+                          {
+                            key: 'up',
+                            icon: <ArrowUpOutlined />,
+                            label: tx('上移', 'Move up'),
+                            disabled: idx === 0,
+                            onClick: () => mutateTemplate((draft) => {
+                              const arr = draft.route.rules || [];
+                              const [moved] = arr.splice(idx, 1);
+                              arr.splice(idx - 1, 0, moved);
+                            }),
+                          },
+                          {
+                            key: 'down',
+                            icon: <ArrowDownOutlined />,
+                            label: tx('下移', 'Move down'),
+                            disabled: idx === rules.length - 1,
+                            onClick: () => mutateTemplate((draft) => {
+                              const arr = draft.route.rules || [];
+                              const [moved] = arr.splice(idx, 1);
+                              arr.splice(idx + 1, 0, moved);
+                            }),
+                          },
+                          { type: 'divider' as const },
+                          {
+                            key: 'delete',
+                            icon: <DeleteOutlined />,
+                            label: tx('删除规则', 'Delete rule'),
+                            danger: true,
+                            onClick: () => {
+                              Modal.confirm({
+                                title: tx('确认删除此路由规则？', 'Delete this routing rule?'),
+                                okText: tx('删除', 'Delete'),
+                                cancelText: tx('取消', 'Cancel'),
+                                okButtonProps: { danger: true },
+                                onOk: () => mutateTemplate((draft) => { draft.route.rules = (draft.route.rules || []).filter((_, i) => i !== idx); }),
+                              });
+                            },
+                          },
+                        ],
+                      }}
+                    >
+                      <Button size="small" type="text" icon={<MoreOutlined />} aria-label={tx('更多操作', 'More actions')} />
+                    </Dropdown>
+                  </div>
+                  <div className="mcui-mobile-card-body">
+                    <Text style={{ fontSize: 12.5, overflowWrap: 'anywhere' }}>{summarizeRouteRule(row, tx)}</Text>
+                  </div>
+                  <div className="mcui-mobile-card-actions">
+                    <Button
+                      size="small"
+                      icon={<EditOutlined />}
+                      onClick={() => {
+                        setEditingRuleIdx(idx);
+                        setRuleModalOpen(true);
+                      }}
+                    >
+                      {tx('编辑', 'Edit')}
+                    </Button>
+                    <Button
+                      size="small"
+                      icon={<CopyOutlined />}
+                      onClick={() =>
+                        mutateTemplate((draft) => {
+                          const arr = draft.route.rules || [];
+                          const clone = JSON.parse(JSON.stringify(row));
+                          arr.splice(idx + 1, 0, clone);
+                        })
+                      }
+                    >
+                      {tx('复制', 'Duplicate')}
+                    </Button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      ) : (
       <Table
         rowKey="__idx"
         size="small"
@@ -614,6 +716,7 @@ export default function SingboxRoutingSection({
         dataSource={rules.map((r, idx) => ({ ...r, __idx: idx }))}
         locale={{ emptyText: <Empty description={tx('暂无路由规则，将全部走默认出站', 'No routing rules; all traffic uses the default outbound')} /> }}
       />
+      )}
 
       <Divider style={{ margin: '12px 0' }} />
 
@@ -663,6 +766,56 @@ export default function SingboxRoutingSection({
         </Space>
       </Space>
 
+      {isMobile ? (
+        <div className="mcui-mobile-list" style={{ padding: 0 }}>
+          {ruleSets.length === 0 ? (
+            <Empty description={tx('暂无 SRS 规则集', 'No SRS rule sets configured')} />
+          ) : (
+            ruleSets.map((rs, idx) => (
+              <div key={idx} className="mcui-mobile-card">
+                <div className="mcui-mobile-card-head">
+                  <div className="mcui-mobile-card-meta">
+                    <Text strong className="mono">{rs.tag}</Text>
+                    <Tag color={rs.type === 'remote' ? 'blue' : 'green'} style={{ marginInlineEnd: 0 }}>{rs.type}</Tag>
+                    <Tag style={{ marginInlineEnd: 0 }}>{rs.format || 'binary'}</Tag>
+                  </div>
+                </div>
+                <div className="mcui-mobile-card-body">
+                  <span className="mono" style={{ fontSize: 12, overflowWrap: 'anywhere' }}>
+                    {rs.url || rs.path || '-'}
+                  </span>
+                  {rs.download_detour && (
+                    <div className="mcui-mobile-card-kv">
+                      <span>{tx('下载', 'Detour')}</span>
+                      <Tag style={{ marginInlineEnd: 0 }}>{rs.download_detour}</Tag>
+                    </div>
+                  )}
+                </div>
+                <div className="mcui-mobile-card-actions">
+                  <Button
+                    size="small"
+                    icon={<EditOutlined />}
+                    onClick={() => {
+                      setEditingRsIdx(idx);
+                      setRsModalOpen(true);
+                    }}
+                  >
+                    {tx('编辑', 'Edit')}
+                  </Button>
+                  <Popconfirm
+                    title={tx(`确认删除规则集 "${rs.tag}"？`, `Delete rule set "${rs.tag}"?`)}
+                    onConfirm={() => mutateTemplate((draft) => { draft.ruleSet.splice(idx, 1); })}
+                  >
+                    <Button size="small" danger icon={<DeleteOutlined />}>
+                      {tx('删除', 'Delete')}
+                    </Button>
+                  </Popconfirm>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      ) : (
       <Table
         rowKey="__idx"
         size="small"
@@ -672,6 +825,7 @@ export default function SingboxRoutingSection({
         dataSource={ruleSets.map((rs, idx) => ({ ...rs, __idx: idx }))}
         locale={{ emptyText: <Empty description={tx('暂无 SRS 规则集', 'No SRS rule sets configured')} /> }}
       />
+      )}
 
       {/* Rule Modal */}
       <Modal

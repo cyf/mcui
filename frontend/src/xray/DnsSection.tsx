@@ -11,6 +11,7 @@ import {
   Button,
   Empty,
   Form,
+  Grid,
   Input,
   InputNumber,
   Modal,
@@ -153,6 +154,8 @@ function isPrivateDnsAddress(addr: string): boolean {
 
 export default function DnsSection({ template, mutateTemplate }: DnsSectionProps) {
   const { tx } = useI18n();
+  const screens = Grid.useBreakpoint();
+  const isMobile = screens.md === false;
   const [serverModalOpen, setServerModalOpen] = useState(false);
   const [editingServerIdx, setEditingServerIdx] = useState<number | null>(null);
   const [presetsModalOpen, setPresetsModalOpen] = useState(false);
@@ -442,6 +445,62 @@ export default function DnsSection({ template, mutateTemplate }: DnsSectionProps
                           </Button>
                         </Space>
 
+                        {isMobile ? (
+                          <div className="mcui-mobile-list" style={{ padding: 0 }}>
+                            {serverRows.length === 0 ? (
+                              <Empty description={tx('暂无 DNS 服务器', 'No DNS servers configured')} />
+                            ) : (
+                              serverRows.map((row) => {
+                                const addr = serverAddr(row.entry);
+                                const parts: string[] = [];
+                                if (typeof row.entry === 'object') {
+                                  if (row.entry.domains?.length) parts.push(`${tx('域名', 'Domains')}:${row.entry.domains.join(',')}`);
+                                  const exp = row.entry.expectedIPs || row.entry.expectIPs;
+                                  if (exp?.length) parts.push(`${tx('期望IP', 'ExpectedIPs')}:${exp.join(',')}`);
+                                  if (row.entry.queryStrategy) parts.push(row.entry.queryStrategy);
+                                }
+                                return (
+                                  <div key={row.__idx} className="mcui-mobile-card">
+                                    <div className="mcui-mobile-card-head">
+                                      <div className="mcui-mobile-card-meta">
+                                        <Text strong className="mono">{addr}</Text>
+                                        {typeof row.entry === 'object' && row.entry.port && <Tag style={{ marginInlineEnd: 0 }}>:{row.entry.port}</Tag>}
+                                        {typeof row.entry === 'object' && row.entry.tag && <Tag color="blue" style={{ marginInlineEnd: 0 }}>{row.entry.tag}</Tag>}
+                                      </div>
+                                    </div>
+                                    <div className="mcui-mobile-card-body">
+                                      <Text type="secondary" style={{ fontSize: 12 }}>
+                                        {typeof row.entry === 'string'
+                                          ? tx('全局默认', 'Global default')
+                                          : parts.join(' | ') || tx('默认参数', 'Default options')}
+                                      </Text>
+                                    </div>
+                                    <div className="mcui-mobile-card-actions">
+                                      <Button
+                                        size="small"
+                                        icon={<EditOutlined />}
+                                        onClick={() => {
+                                          setEditingServerIdx(row.__idx);
+                                          setServerModalOpen(true);
+                                        }}
+                                      >
+                                        {tx('编辑', 'Edit')}
+                                      </Button>
+                                      <Popconfirm
+                                        title={tx('删除该 DNS 服务器？', 'Delete this DNS server?')}
+                                        onConfirm={() => mutateTemplate((draft) => { draft.dns?.servers?.splice(row.__idx, 1); })}
+                                      >
+                                        <Button size="small" danger icon={<DeleteOutlined />}>
+                                          {tx('删除', 'Delete')}
+                                        </Button>
+                                      </Popconfirm>
+                                    </div>
+                                  </div>
+                                );
+                              })
+                            )}
+                          </div>
+                        ) : (
                         <Table
                           rowKey="__idx"
                           size="small"
@@ -451,6 +510,7 @@ export default function DnsSection({ template, mutateTemplate }: DnsSectionProps
                           pagination={false}
                           locale={{ emptyText: <Empty description={tx('暂无 DNS 服务器', 'No DNS servers configured')} /> }}
                         />
+                        )}
                       </Space>
                     ),
                   },
@@ -562,6 +622,34 @@ export default function DnsSection({ template, mutateTemplate }: DnsSectionProps
                           </Button>
                         </Space>
 
+                        {isMobile ? (
+                          <div className="mcui-mobile-list" style={{ padding: 0 }}>
+                            {hostRows.length === 0 ? (
+                              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={tx('暂无 Hosts 映射', 'No host mappings')} />
+                            ) : (
+                              hostRows.map((row) => (
+                                <div key={row.domain} className="mcui-mobile-card">
+                                  <div className="mcui-mobile-card-head">
+                                    <span className="mcui-mobile-card-title mono">{row.domain}</span>
+                                    <Button
+                                      type="text"
+                                      size="small"
+                                      className="mcui-subtle-btn"
+                                      danger
+                                      icon={<DeleteOutlined />}
+                                      onClick={() => mutateTemplate((draft) => { if (draft.dns?.hosts) delete draft.dns.hosts[row.domain]; })}
+                                    />
+                                  </div>
+                                  <Space wrap size={[4, 4]}>
+                                    {row.values.map((v) => (
+                                      <Tag key={v} style={{ marginInlineEnd: 0 }}>{v}</Tag>
+                                    ))}
+                                  </Space>
+                                </div>
+                              ))
+                            )}
+                          </div>
+                        ) : (
                         <Table
                           rowKey="domain"
                           size="small"
@@ -601,6 +689,7 @@ export default function DnsSection({ template, mutateTemplate }: DnsSectionProps
                             },
                           ]}
                         />
+                        )}
                       </Space>
                     ),
                   },
@@ -625,6 +714,54 @@ export default function DnsSection({ template, mutateTemplate }: DnsSectionProps
                         >
                           {tx('添加 IPv6 FakeDNS 池', 'Add IPv6 FakeDNS Pool')}
                         </Button>
+                        {isMobile ? (
+                          <div className="mcui-mobile-list" style={{ padding: 0 }}>
+                            {fakedns.map((row, idx) => (
+                              <div key={idx} className="mcui-mobile-card">
+                                <div className="mcui-mobile-card-head">
+                                  <Text strong className="mono">FakeDNS #{idx + 1}</Text>
+                                  <Button
+                                    type="text"
+                                    size="small"
+                                    className="mcui-subtle-btn"
+                                    danger
+                                    icon={<DeleteOutlined />}
+                                    onClick={() =>
+                                      mutateTemplate((draft) => {
+                                        draft.fakedns?.splice(idx, 1);
+                                        if (draft.fakedns && draft.fakedns.length === 0) delete draft.fakedns;
+                                      })
+                                    }
+                                  />
+                                </div>
+                                <div className="mcui-field">
+                                  <span className="mcui-field-label">IP Pool (CIDR)</span>
+                                  <Input
+                                    value={row.ipPool}
+                                    onChange={(e) =>
+                                      mutateTemplate((draft) => {
+                                        if (draft.fakedns?.[idx]) draft.fakedns[idx].ipPool = e.target.value;
+                                      })
+                                    }
+                                  />
+                                </div>
+                                <div className="mcui-field">
+                                  <span className="mcui-field-label">Pool Size</span>
+                                  <InputNumber
+                                    min={1}
+                                    style={{ width: '100%' }}
+                                    value={row.poolSize}
+                                    onChange={(v) =>
+                                      mutateTemplate((draft) => {
+                                        if (draft.fakedns?.[idx]) draft.fakedns[idx].poolSize = v ?? 65535;
+                                      })
+                                    }
+                                  />
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
                         <Table<XrayFakeDnsEntry>
                           rowKey={(_, idx) => String(idx)}
                           size="small"
@@ -685,6 +822,7 @@ export default function DnsSection({ template, mutateTemplate }: DnsSectionProps
                             },
                           ]}
                         />
+                        )}
                       </Space>
                     ),
                   },

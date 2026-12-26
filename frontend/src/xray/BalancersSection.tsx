@@ -4,6 +4,7 @@ import {
   Button,
   Empty,
   Form,
+  Grid,
   Input,
   InputNumber,
   Modal,
@@ -55,6 +56,8 @@ interface BalancerFormState {
 
 export default function BalancersSection({ template, mutateTemplate }: BalancersSectionProps) {
   const { tx } = useI18n();
+  const screens = Grid.useBreakpoint();
+  const isMobile = screens.md === false;
   const [modalOpen, setModalOpen] = useState(false);
   const [editingIdx, setEditingIdx] = useState<number | null>(null);
   const [form] = Form.useForm<BalancerFormState>();
@@ -362,6 +365,70 @@ export default function BalancersSection({ template, mutateTemplate }: Balancers
                   </Text>
                 </Space>
 
+                {isMobile ? (
+                  <div className="mcui-mobile-list" style={{ padding: 0 }}>
+                    {rows.length === 0 ? (
+                      <Empty description={tx('暂无负载均衡器', 'No balancers configured')} />
+                    ) : (
+                      rows.map((row) => (
+                        <div key={row.__idx} className="mcui-mobile-card">
+                          <div className="mcui-mobile-card-head">
+                            <div className="mcui-mobile-card-meta">
+                              <Tag color="purple" style={{ marginInlineEnd: 0 }}>{row.tag}</Tag>
+                              <Tag color="blue" style={{ marginInlineEnd: 0 }}>{row.strategy?.type || 'random'}</Tag>
+                            </div>
+                          </div>
+                          <div className="mcui-mobile-card-body">
+                            <div className="mcui-mobile-card-kv">
+                              <span>{tx('匹配', 'Selector')}</span>
+                              <span className="mcui-mobile-card-val">
+                                <Space wrap size={[4, 4]}>
+                                  {(row.selector || []).map((s) => (
+                                    <Tag key={s} style={{ marginInlineEnd: 0 }}>{s}</Tag>
+                                  ))}
+                                </Space>
+                              </span>
+                            </div>
+                            <div className="mcui-mobile-card-kv">
+                              <span>{tx('回落', 'Fallback')}</span>
+                              <span className="mcui-mobile-card-val">
+                                {!row.fallbackTag ? (
+                                  <Text type="secondary">-</Text>
+                                ) : isBalancerLoopbackTag(row.fallbackTag) ? (
+                                  <Tag color="geekblue" style={{ marginInlineEnd: 0 }}>
+                                    {tx('回环均衡', 'Loopback Balancer')}: {resolveLoopbackFallback(template, row.fallbackTag)}
+                                  </Tag>
+                                ) : (
+                                  <Tag color="orange" style={{ marginInlineEnd: 0 }}>{row.fallbackTag}</Tag>
+                                )}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="mcui-mobile-card-actions">
+                            <Button
+                              size="small"
+                              icon={<EditOutlined />}
+                              onClick={() => {
+                                setEditingIdx(row.__idx);
+                                setModalOpen(true);
+                              }}
+                            >
+                              {tx('编辑', 'Edit')}
+                            </Button>
+                            <Popconfirm
+                              title={tx(`确认删除均衡器 "${row.tag}"？`, `Delete balancer "${row.tag}"?`)}
+                              onConfirm={() => handleDelete(row.__idx)}
+                            >
+                              <Button size="small" danger icon={<DeleteOutlined />}>
+                                {tx('删除', 'Delete')}
+                              </Button>
+                            </Popconfirm>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                ) : (
                 <Table
                   rowKey="__idx"
                   size="small"
@@ -371,6 +438,7 @@ export default function BalancersSection({ template, mutateTemplate }: Balancers
                   pagination={false}
                   locale={{ emptyText: <Empty description={tx('暂无负载均衡器', 'No balancers configured')} /> }}
                 />
+                )}
               </Space>
             ),
           },

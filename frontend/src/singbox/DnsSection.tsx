@@ -5,6 +5,7 @@ import {
   Dropdown,
   Empty,
   Form,
+  Grid,
   Input,
   InputNumber,
   Modal,
@@ -45,6 +46,8 @@ interface DnsServerFormValues {
 
 export default function SingboxDnsSection({ template, mutateTemplate }: SingboxDnsSectionProps) {
   const { tx } = useI18n();
+  const screens = Grid.useBreakpoint();
+  const isMobile = screens.md === false;
   const [modalOpen, setModalOpen] = useState(false);
   const [editingIdx, setEditingIdx] = useState<number | null>(null);
   const [form] = Form.useForm<DnsServerFormValues>();
@@ -264,6 +267,60 @@ export default function SingboxDnsSection({ template, mutateTemplate }: SingboxD
         </Space>
       </div>
 
+      {isMobile ? (
+        <div className="mcui-mobile-list" style={{ padding: 0 }}>
+          {servers.length === 0 ? (
+            <Empty description={tx('暂无 DNS 服务器', 'No DNS servers configured')} />
+          ) : (
+            servers.map((row, idx) => (
+              <div key={idx} className="mcui-mobile-card">
+                <div className="mcui-mobile-card-head">
+                  <div className="mcui-mobile-card-meta">
+                    <Text strong className="mono">{row.tag}</Text>
+                    {template.dns.final === row.tag && <Tag color="gold" style={{ marginInlineEnd: 0 }}>{tx('默认', 'Default')}</Tag>}
+                    <Tag color="blue" style={{ marginInlineEnd: 0 }}>{row.type || 'legacy'}</Tag>
+                  </div>
+                </div>
+                <div className="mcui-mobile-card-body">
+                  <div className="mcui-mobile-card-kv">
+                    <span>{tx('地址', 'Server')}</span>
+                    <span className="mcui-mobile-card-val mono">
+                      {row.server || row.address || (row.type === 'local' ? tx('系统本地解析', 'System Local Resolver') : '-')}
+                      {row.server_port ? `:${row.server_port}` : ''}
+                    </span>
+                  </div>
+                  <div className="mcui-mobile-card-kv">
+                    <span>{tx('出站', 'Detour')}</span>
+                    <span className="mcui-mobile-card-val">
+                      {row.detour ? <Tag style={{ marginInlineEnd: 0 }}>{row.detour}</Tag> : <Text type="secondary">{tx('直连', 'Direct')}</Text>}
+                    </span>
+                  </div>
+                </div>
+                <div className="mcui-mobile-card-actions">
+                  <Button
+                    size="small"
+                    icon={<EditOutlined />}
+                    onClick={() => {
+                      setEditingIdx(idx);
+                      setModalOpen(true);
+                    }}
+                  >
+                    {tx('编辑', 'Edit')}
+                  </Button>
+                  <Popconfirm
+                    title={tx(`确认删除 DNS 服务器 "${row.tag}"？`, `Delete DNS server "${row.tag}"?`)}
+                    onConfirm={() => mutateTemplate((draft) => { draft.dns.servers = (draft.dns.servers || []).filter((_, i) => i !== idx); })}
+                  >
+                    <Button size="small" danger icon={<DeleteOutlined />}>
+                      {tx('删除', 'Delete')}
+                    </Button>
+                  </Popconfirm>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      ) : (
       <Table
         rowKey="__idx"
         size="small"
@@ -273,6 +330,7 @@ export default function SingboxDnsSection({ template, mutateTemplate }: SingboxD
         dataSource={servers.map((s, idx) => ({ ...s, __idx: idx }))}
         locale={{ emptyText: <Empty description={tx('暂无 DNS 服务器', 'No DNS servers configured')} /> }}
       />
+      )}
 
       <Modal
         open={modalOpen}

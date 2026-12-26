@@ -5,6 +5,7 @@ import {
   DeleteOutlined,
   EditOutlined,
   ImportOutlined,
+  MoreOutlined,
   PlusOutlined,
   SyncOutlined,
 } from '@ant-design/icons';
@@ -15,6 +16,7 @@ import {
   Dropdown,
   Empty,
   Form,
+  Grid,
   Input,
   Modal,
   Popconfirm,
@@ -182,6 +184,8 @@ export default function RoutingSection({
   clientEmailOptions,
 }: RoutingSectionProps) {
   const { tx } = useI18n();
+  const screens = Grid.useBreakpoint();
+  const isMobile = screens.md === false;
   const [ruleModalOpen, setRuleModalOpen] = useState(false);
   const [editingRuleIdx, setEditingRuleIdx] = useState<number | null>(null);
   const [ruleTab, setRuleTab] = useState<'form' | 'json'>('form');
@@ -731,6 +735,113 @@ export default function RoutingSection({
                 </Button>
               </Space>
 
+              {isMobile ? (
+                <div className="mcui-mobile-list" style={{ padding: 0 }}>
+                  {ruleRows.length === 0 ? (
+                    <Empty
+                      description={tx(
+                        '暂无自定义路由规则，可点击添加或使用基础分流',
+                        'No custom routing rules; click Add or use Basic Routing',
+                      )}
+                    />
+                  ) : (
+                    ruleRows.map((row) => {
+                      const targetTag = row.outboundTag || '-';
+                      const targetColor = targetTag === 'blocked' ? 'red' : targetTag === 'direct' ? 'green' : 'blue';
+                      return (
+                        <div key={row.__idx} className="mcui-mobile-card">
+                          <div className="mcui-mobile-card-head">
+                            <div className="mcui-mobile-card-meta">
+                              <Switch
+                                size="small"
+                                checked={row.enabled !== false}
+                                onChange={(checked) => {
+                                  mutateTemplate((draft) => {
+                                    const target = draft.routing?.rules?.[row.__idx];
+                                    if (target) target.enabled = checked;
+                                  });
+                                }}
+                              />
+                              <Text type="secondary" className="mono" style={{ fontSize: 12 }}>#{row.__idx + 1}</Text>
+                              {row.balancerTag ? (
+                                <Tag color="purple" style={{ marginInlineEnd: 0 }}>{tx('均衡', 'Balancer')}: {row.balancerTag}</Tag>
+                              ) : (
+                                <Tag color={targetColor} style={{ marginInlineEnd: 0 }}>{targetTag}</Tag>
+                              )}
+                              {row.enabled === false && <Tag style={{ marginInlineEnd: 0 }}>{tx('已禁用', 'Disabled')}</Tag>}
+                              {row.comment && <Tag color="cyan" style={{ marginInlineEnd: 0 }}>{row.comment}</Tag>}
+                            </div>
+                            <Dropdown
+                              trigger={['click']}
+                              menu={{
+                                items: [
+                                  {
+                                    key: 'up',
+                                    icon: <ArrowUpOutlined />,
+                                    label: tx('上移', 'Move up'),
+                                    disabled: row.__idx === 0,
+                                    onClick: () => moveRule(row.__idx, -1),
+                                  },
+                                  {
+                                    key: 'down',
+                                    icon: <ArrowDownOutlined />,
+                                    label: tx('下移', 'Move down'),
+                                    disabled: row.__idx === rules.length - 1,
+                                    onClick: () => moveRule(row.__idx, 1),
+                                  },
+                                  { type: 'divider' as const },
+                                  {
+                                    key: 'delete',
+                                    icon: <DeleteOutlined />,
+                                    label: tx('删除规则', 'Delete rule'),
+                                    danger: true,
+                                    onClick: () => {
+                                      Modal.confirm({
+                                        title: tx('确认删除该路由规则？', 'Delete this routing rule?'),
+                                        okText: tx('删除', 'Delete'),
+                                        cancelText: tx('取消', 'Cancel'),
+                                        okButtonProps: { danger: true },
+                                        onOk: () => mutateTemplate((draft) => { draft.routing?.rules?.splice(row.__idx, 1); }),
+                                      });
+                                    },
+                                  },
+                                ],
+                              }}
+                            >
+                              <Button size="small" type="text" icon={<MoreOutlined />} aria-label={tx('更多操作', 'More actions')} />
+                            </Dropdown>
+                          </div>
+                          <div className="mcui-mobile-card-body">
+                            <Text style={{ fontSize: 12.5, overflowWrap: 'anywhere' }} type={row.enabled === false ? 'secondary' : undefined}>
+                              {summarizeRoutingRule(row, tx)}
+                            </Text>
+                          </div>
+                          <div className="mcui-mobile-card-actions">
+                            <Button size="small" icon={<EditOutlined />} onClick={() => openEditRule(row.__idx)}>
+                              {tx('编辑', 'Edit')}
+                            </Button>
+                            <Button
+                              size="small"
+                              icon={<CopyOutlined />}
+                              onClick={() => {
+                                mutateTemplate((draft) => {
+                                  if (!draft.routing) draft.routing = { rules: [] };
+                                  if (!Array.isArray(draft.routing.rules)) draft.routing.rules = [];
+                                  const clone = JSON.parse(JSON.stringify(row)) as XrayRoutingRule & { __idx?: number };
+                                  delete clone.__idx;
+                                  draft.routing.rules.splice(row.__idx + 1, 0, clone);
+                                });
+                              }}
+                            >
+                              {tx('复制', 'Clone')}
+                            </Button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              ) : (
               <Table
                 rowKey="__idx"
                 size="small"
@@ -749,6 +860,7 @@ export default function RoutingSection({
                   ),
                 }}
               />
+              )}
             </Space>
           ),
         },

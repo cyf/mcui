@@ -4,6 +4,7 @@ import {
   Button,
   Empty,
   Form,
+  Grid,
   Input,
   InputNumber,
   Modal,
@@ -49,6 +50,8 @@ export default function SingboxGroupsSection({
   mutateTemplate,
 }: SingboxGroupsSectionProps) {
   const { tx } = useI18n();
+  const screens = Grid.useBreakpoint();
+  const isMobile = screens.md === false;
   const [modalOpen, setModalOpen] = useState(false);
   const [editingIdx, setEditingIdx] = useState<number | null>(null);
   const [form] = Form.useForm<GroupFormValues>();
@@ -56,7 +59,7 @@ export default function SingboxGroupsSection({
   const groupType = Form.useWatch('type', form) || 'urltest';
   const selectedMembers = Form.useWatch('outbounds', form) || [];
 
-  const groupRows = useMemo(
+  const groupRows = useMemo<Array<SingboxOutbound & { __idx: number }>>(
     () =>
       template.outbounds
         .map((ob, idx) => ({ ...ob, __idx: idx }))
@@ -245,6 +248,71 @@ export default function SingboxGroupsSection({
         </Button>
       </Space>
 
+      {isMobile ? (
+        <div className="mcui-mobile-list" style={{ padding: 0 }}>
+          {groupRows.length === 0 ? (
+            <Empty description={tx('暂无 urltest / selector 出站组', 'No urltest / selector outbound groups')} />
+          ) : (
+            groupRows.map((row) => {
+              const refs = findTagReferences(template, row.tag, tx);
+              return (
+                <div key={row.__idx} className="mcui-mobile-card">
+                  <div className="mcui-mobile-card-head">
+                    <div className="mcui-mobile-card-meta">
+                      <Text strong className="mono">{row.tag}</Text>
+                      <Tag color={row.type === 'urltest' ? 'blue' : 'cyan'} style={{ marginInlineEnd: 0 }}>
+                        {row.type === 'urltest' ? tx('urltest (自动测速)', 'urltest (Auto)') : tx('selector (手动策略)', 'selector (Manual)')}
+                      </Tag>
+                    </div>
+                  </div>
+                  <div className="mcui-mobile-card-body">
+                    <div className="mcui-mobile-card-kv">
+                      <span>{tx('成员', 'Members')}</span>
+                      <span className="mcui-mobile-card-val">
+                        <Space size={[4, 4]} wrap>
+                          {(row.outbounds || []).map((m) => (
+                            <Tag key={m} className="mono" style={{ marginInlineEnd: 0 }}>{m}</Tag>
+                          ))}
+                        </Space>
+                      </span>
+                    </div>
+                    <div className="mcui-mobile-card-kv">
+                      <span>{tx('参数', 'Params')}</span>
+                      <span className="mcui-mobile-card-val">
+                        {row.type === 'urltest'
+                          ? `${row.interval || '3m'} · ${tx('容差', 'Tolerance')} ${row.tolerance ?? 50}ms`
+                          : `${tx('默认:', 'Default:')} ${row.default || row.outbounds?.[0] || '-'}`}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="mcui-mobile-card-actions">
+                    <Button
+                      size="small"
+                      icon={<EditOutlined />}
+                      onClick={() => {
+                        setEditingIdx(row.__idx);
+                        setModalOpen(true);
+                      }}
+                    >
+                      {tx('编辑', 'Edit')}
+                    </Button>
+                    <Popconfirm
+                      title={tx(`确认删除出站组 "${row.tag}"？`, `Delete outbound group "${row.tag}"?`)}
+                      description={refs.length ? tx(`请先解除引用：${refs.join('、')}`, `Please remove references first: ${refs.join(', ')}`) : undefined}
+                      okButtonProps={{ disabled: refs.length > 0 }}
+                      onConfirm={() => mutateTemplate((draft) => { draft.outbounds.splice(row.__idx, 1); })}
+                    >
+                      <Button size="small" danger icon={<DeleteOutlined />}>
+                        {tx('删除', 'Delete')}
+                      </Button>
+                    </Popconfirm>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      ) : (
       <Table
         rowKey="__idx"
         size="small"
@@ -254,6 +322,7 @@ export default function SingboxGroupsSection({
         dataSource={groupRows}
         locale={{ emptyText: <Empty description={tx('暂无 urltest / selector 出站组', 'No urltest / selector outbound groups')} /> }}
       />
+      )}
 
       <Modal
         open={modalOpen}
