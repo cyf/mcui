@@ -66,16 +66,23 @@ export default function ClashRoutingEditor({ options, onChange }: {
         {s === 'BanAD' ? tx('拦截广告', 'Block ads') : s === 'OpenAi' ? 'OpenAI' : s}
       </Checkbox>)}
     </div>}
-    <div className="mcui-form-grid-2">
-      <Form.Item label={tx('自动创建地区测速组', 'Auto-create regional test groups')} htmlFor="sc-regional"
-        extra={tx('优先用分组地区，其次识别节点名中的港、台、日、新、美、韩。', 'Group region first, then HK, TW, JP, SG, US and KR by name.')}>
-        <Switch id="sc-regional" checked={r.regionGroups} onChange={regionGroups => patch({ regionGroups })} />
-      </Form.Item>
-      {(r.preset.startsWith('acl-') || !!r.providers.length) && <Form.Item label={tx('规则集更新周期（秒）', 'Rule update interval (s)')} htmlFor="sc-interval"
+    <div className="mcui-switch-tile mcui-switch-tile--block">
+      <div className="mcui-switch-tile-body">
+        <label className="mcui-switch-tile-label" htmlFor="sc-regional">
+          {tx('自动创建地区测速组', 'Auto-create regional test groups')}
+        </label>
+        <div className="mcui-switch-tile-desc">
+          {tx('优先用分组地区，其次识别节点名中的港、台、日、新、美、韩。', 'Group region first, then HK, TW, JP, SG, US and KR by name.')}
+        </div>
+      </div>
+      <Switch id="sc-regional" checked={r.regionGroups} onChange={regionGroups => patch({ regionGroups })} />
+    </div>
+    {(r.preset.startsWith('acl-') || !!r.providers.length) && (
+      <Form.Item label={tx('规则集更新周期（秒）', 'Rule update interval (s)')} htmlFor="sc-interval"
         extra={tx('客户端自行下载，默认每天更新。仅使用可信的公开地址。', 'Downloaded by the client, daily by default. Use trusted public URLs only.')}>
         <InputNumber id="sc-interval" min={3600} max={604800} precision={0} step={3600} value={r.interval} onChange={v => patch({ interval: v || 86400 })} />
-      </Form.Item>}
-    </div>
+      </Form.Item>
+    )}
     <h4>{tx('自定义策略组', 'Custom policy groups')} · {r.groups.length}/16</h4>
     {r.groups.length > 0 && <span className="sub-meta">{tx('按地区和最终节点名筛选，留空不限。没有匹配节点时仅包含 REJECT。', 'Filter by region and final name. Blank matches all. Empty groups contain REJECT only.')}</span>}
     {r.groups.map((g, i) => {

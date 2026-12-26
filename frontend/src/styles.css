@@ -1425,6 +1425,29 @@ body,
   line-height: 1.35;
 }
 
+.mcui-switch-tile-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mcui-switch-tile-desc {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--mcui-text-secondary);
+}
+
+.mcui-switch-tile--block {
+  padding: 10px 14px;
+  gap: 16px;
+}
+
+.ant-drawer .mcui-switch-tile,
+.sc-editor .mcui-switch-tile {
+  background: var(--mcui-surface);
+}
+
 .mcui-switch-tile .ant-form-item {
   margin-bottom: 0 !important;
   flex-shrink: 0;

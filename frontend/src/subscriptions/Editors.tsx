@@ -261,11 +261,18 @@ export function ProfileEditor({ profile, catalog, initialClientId, onClose, onSh
       </div>
       <Tabs className="sc-profile-tabs" activeKey={tab} onChange={setTab} items={[
         { key: 'sources', label: tx('来源与授权', 'Sources'), children: <>
-          <Form.Item label={tx('设为客户端默认方案', 'Use for the original client subscription')} htmlFor="sc-default"
-            extra={tx('启用后原地址使用本方案；停用默认方案时原地址不输出节点。取消默认将恢复全部授权入站。',
-              'The original URL uses this profile. Disabling a default returns no nodes. Unsetting it restores all authorized inbounds.')}>
+          <div className="mcui-switch-tile mcui-switch-tile--block" style={{ marginBottom: 12 }}>
+            <div className="mcui-switch-tile-body">
+              <label className="mcui-switch-tile-label" htmlFor="sc-default">
+                {tx('设为客户端默认方案', 'Use for the original client subscription')}
+              </label>
+              <div className="mcui-switch-tile-desc">
+                {tx('启用后原地址使用本方案；停用默认方案时原地址不输出节点。取消默认将恢复全部授权入站。',
+                  'The original URL uses this profile. Disabling a default returns no nodes. Unsetting it restores all authorized inbounds.')}
+              </div>
+            </div>
             <Switch id="sc-default" checked={draft.isDefault} onChange={isDefault => setDraft({ ...draft, isDefault })} />
-          </Form.Item>
+          </div>
           {draft.isDefault && currentDefault && currentDefault.id !== profile?.id && <Alert showIcon type="warning"
             title={tx(`将替换当前默认方案：${currentDefault.name}`, `Replaces current default: ${currentDefault.name}`)} />}
           {client && !client.enable && <Alert type="warning" showIcon title={tx('客户端已停用，当前不会输出节点。', 'The client is disabled. No nodes will be returned.')} />}
