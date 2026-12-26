@@ -518,6 +518,7 @@ HTTP-01 使用公网 80 端口验证，要求本机 80 端口空闲。DNS-01 可
 [快速安装](../README.md#docker-agent)使用独立的 [`compose.agent.yaml`](../compose.agent.yaml)，不是主控的 `compose.yaml`。不重命名时，以下每条 Compose 命令均需加 `-f compose.agent.yaml`。示例按 Linux 常规 rootful Docker 编写，不要与主控共用项目目录。
 
 - **镜像与版本**：`ghcr.io/hurried9326/mcui-agent` 与主控按相同发布标签构建。`latest` 只跟随稳定版，生产环境建议在部署目录 `.env` 固定 `MCUI_AGENT_IMAGE_TAG`。首次发布后，维护者需确认 GHCR 中新的 `mcui-agent` 包为 Public，私有包需先 `docker login ghcr.io`。
+- **sing-box 兼容性**：独立 Agent 镜像使用 Debian slim（glibc），主控镜像不变。旧版 Alpine Agent 可能无法运行默认源的 sing-box（如 `v1.14.11`），即使文件存在也会因缺少动态加载器而报 `no such file or directory` 或 `failed smoke test`。升级到包含此修复的 **Agent 镜像**并重建容器，再在面板重试安装；仅升级主控或重启旧容器无效。sing-box 版本检测不需要 TUN 或额外网络权限。
 - **尚无已发布镜像时**，在节点的仓库根目录运行 `docker build --target agent -t ghcr.io/hurried9326/mcui-agent:local .`。回到部署目录，在 `.env` 设置 `MCUI_AGENT_IMAGE_TAG=local`，用 `docker compose up -d --pull never` 启动。源码升级时重新构建并执行相同启动命令，不执行 `pull`。
 - **配置与持久化**：首次仅填写 `masterUrl` 和 `enrollToken`（单次有效，24 小时内使用）。面板生成的地址取自浏览器当前站点；如经反向代理，请使用节点可访问的 HTTPS 地址。面板的关闭证书校验开关会写入 `insecureTls: true`，不建议用于生产。不要将凭据放入命令行、镜像或版本库。容器必须能写入整个 `./agent-config` 目录（宿主机 root 所有，目录 `0700`，文件 `0600`），不能只挂载单个文件或只读挂载：注册成功后 Agent 通过临时文件原子替换 `/etc/mcui-agent/agent.json`，移除 `enrollToken` 并保存 `nodeToken`。`agent-data` 卷挂载到 `/var/lib/mcui-agent`，存储内核、证书、流量快照与 LKG 配置。备份或迁移时保留两者，不要让多个实例共用同一节点凭据。
 - **升级与停止**：示例将根文件系统设为只读，Agent 无法替换自身，面板会跳过远程自更新。更新或回滚时切换到已发布标签，执行 `docker compose pull && docker compose up -d`。用 `docker compose logs --tail=100 agent` 查看注册及隧道状态；用 `docker compose down` 停止并保留配置和数据。`down -v` 会删除数据卷，但不会删除宿主机配置目录。

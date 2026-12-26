@@ -99,7 +99,7 @@ func (d *Driver) refreshInstalledVersion() {
 		d.hasClashAPI = false
 		return
 	}
-	ver, hasV2, hasClash := probeVersionAndTags(bin)
+	ver, hasV2, hasClash, _ := probeVersionAndTags(bin)
 	d.version = ver
 	d.hasV2RayAPI = hasV2
 	d.hasClashAPI = hasClash
@@ -108,12 +108,20 @@ func (d *Driver) refreshInstalledVersion() {
 	}
 }
 
-func probeVersionAndTags(bin string) (ver string, hasV2RayAPI, hasClashAPI bool) {
+func probeVersionAndTags(bin string) (ver string, hasV2RayAPI, hasClashAPI bool, err error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	out, err := exec.CommandContext(ctx, bin, "version").CombinedOutput()
 	if err != nil {
-		return "unknown", false, false
+		switch {
+		case ctx.Err() != nil:
+			err = ctx.Err()
+		case runtime.GOOS == "linux" && errors.Is(err, os.ErrNotExist):
+			err = fmt.Errorf("%w (check the binary and its ELF loader, e.g. glibc)", err)
+		case len(out) > 0:
+			err = fmt.Errorf("%w: %.512q", err, bytes.TrimSpace(out))
+		}
+		return "unknown", false, false, err
 	}
 	text := string(out)
 	ver = "unknown"
@@ -140,7 +148,10 @@ func probeVersionAndTags(bin string) (ver string, hasV2RayAPI, hasClashAPI bool)
 			ver = "v" + m[1]
 		}
 	}
-	return ver, hasV2RayAPI, hasClashAPI
+	if ver == "unknown" {
+		return ver, false, false, errors.New("no recognizable version in output")
+	}
+	return ver, hasV2RayAPI, hasClashAPI, nil
 }
 
 func VersionAtLeast(current, minimum string) bool {
@@ -272,9 +283,9 @@ func (d *Driver) Install(ctx context.Context, req proto.InstallCoreRequest) erro
 		return fail(err)
 	}
 
-	ver, hasV2, hasClash := probeVersionAndTags(stagedPath)
-	if ver == "unknown" {
-		return fail(errors.New("downloaded sing-box binary failed smoke test"))
+	ver, hasV2, hasClash, err := probeVersionAndTags(stagedPath)
+	if err != nil {
+		return fail(fmt.Errorf("downloaded sing-box binary failed smoke test (sing-box version): %w", err))
 	}
 	if !VersionAtLeast(ver, "v1.12.0") {
 		return fail(fmt.Errorf("sing-box version %s is below minimum required v1.12.0", ver))

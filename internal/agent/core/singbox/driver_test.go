@@ -51,6 +51,10 @@ func TestMain(m *testing.M) {
 	if len(os.Args) > 1 {
 		switch os.Args[1] {
 		case "version":
+			if os.Getenv("MCUI_SINGBOX_FAIL_VERSION") == "1" {
+				fmt.Fprintln(os.Stderr, "missing runtime library")
+				os.Exit(9)
+			}
 			fmt.Println("sing-box version 1.14.6")
 			fmt.Println("Tags: with_quic,with_utls,with_clash_api,with_v2ray_api")
 			os.Exit(0)
@@ -231,12 +235,22 @@ func TestInstallExtractTarGz(t *testing.T) {
 
 	d := NewDriver(t.TempDir())
 	d.SetHTTPClientForTest(srv.Client())
-	if err := d.Install(context.Background(), proto.InstallCoreRequest{
+	req := proto.InstallCoreRequest{
 		CoreType:   proto.CoreSingbox,
 		Version:    "v1.14.6",
 		ArchiveURL: srv.URL,
 		SHA256:     hex.EncodeToString(sum[:]),
-	}); err != nil {
+	}
+	t.Setenv("MCUI_SINGBOX_FAIL_VERSION", "1")
+	err = d.Install(context.Background(), req)
+	if err == nil || !contains(err.Error(), "sing-box version") || !contains(err.Error(), "missing runtime library") {
+		t.Fatalf("missing version diagnostic: %v", err)
+	}
+	if st := d.Status(); st.Installed || st.ErrorMsg != err.Error() {
+		t.Fatalf("unexpected status after failed probe: %+v", st)
+	}
+	t.Setenv("MCUI_SINGBOX_FAIL_VERSION", "")
+	if err := d.Install(context.Background(), req); err != nil {
 		t.Fatalf("Install failed: %v", err)
 	}
 	st := d.Status()

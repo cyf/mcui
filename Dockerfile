@@ -32,8 +32,12 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath \
     -ldflags="-s -w -X github.com/hurried9326/mcui/internal/agent/tunnel.AgentVersion=${AGENT_VERSION}" \
     -o /out/mcui-agent ./cmd/agent
 
-FROM alpine:3.22 AS agent
-RUN apk add --no-cache ca-certificates tzdata iproute2 nftables \
+# The default sing-box build needs the glibc ELF loader even with CGO disabled.
+FROM debian:trixie-slim AS agent
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        ca-certificates tzdata iproute2 nftables procps \
+    && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /etc/mcui-agent /var/lib/mcui-agent \
     && ln -s /var/lib/mcui-agent/cores/mita /var/lib/mita
 COPY --from=agent-builder /out/mcui-agent /usr/local/bin/mcui-agent
