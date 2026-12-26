@@ -240,6 +240,8 @@ vi agent-config/agent.json
 
 [Compose 文件](compose.agent.yaml) 默认使用 `ghcr.io/hurried9326/mcui-agent:latest`。**首个包含 Agent 镜像的稳定版发布前**，请在 `.env` 设置 `MCUI_AGENT_IMAGE_TAG` 为已发布的 Agent 预发布标签，或[从源码构建](docs/technical-reference.md#docker-agent)。旧版本不会补发镜像。
 
+**仅使用 Tsubasa 时**：在宿主机运行 `test -c /dev/net/tun && echo OK`。确认输出 `OK` 后，编辑刚下载的 `compose.yaml`，取消 `- NET_ADMIN`、`devices:` 和 `- /dev/net/tun:/dev/net/tun` 三行的注释，保留缩进。**这会允许容器修改宿主机路由和防火墙**。不需要 Tsubasa 时保持默认配置，安装 sing-box 无需这些权限。
+
 ```bash
 chmod 600 agent-config/agent.json
 docker compose up -d

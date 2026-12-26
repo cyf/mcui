@@ -8,7 +8,14 @@ services:
     # Cores bind directly to the node's addresses. No Agent management port.
     network_mode: host
     cap_drop: [ALL]
-    cap_add: [NET_BIND_SERVICE]
+    # Tsubasa 可选：先确认宿主机有 /dev/net/tun，再取消下方三行配置的注释。
+    # Optional Tsubasa: check host /dev/net/tun, then uncomment NET_ADMIN and both devices lines.
+    # host 网络下 NET_ADMIN 可修改宿主机路由和防火墙。This grants control over host networking.
+    cap_add:
+      - NET_BIND_SERVICE
+      # - NET_ADMIN
+    # devices:
+    #   - /dev/net/tun:/dev/net/tun
     security_opt:
       - no-new-privileges:true
     # Keep the executable immutable; update by replacing the image.

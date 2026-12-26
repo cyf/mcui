@@ -240,13 +240,15 @@ Paste the initial JSON from **Nodes & Cores → Add Node → Agent Commands → 
 
 The [Compose file](compose.agent.yaml) uses `ghcr.io/hurried9326/mcui-agent:latest`. **Until the first stable release with this image**, set `MCUI_AGENT_IMAGE_TAG` in `.env` to a published Agent prerelease tag, or run `docker build --target agent -t ghcr.io/hurried9326/mcui-agent:local .` from the source root on this host and set `MCUI_AGENT_IMAGE_TAG=local`. Older releases have no Agent image.
 
+**For Tsubasa only:** Run `test -c /dev/net/tun && echo OK` on the host. If it prints `OK`, uncomment `- NET_ADMIN`, `devices:` and `- /dev/net/tun:/dev/net/tun` in the downloaded `compose.yaml`, preserving indentation. **This lets the container change host routes and firewall rules.** Leave these lines commented for a standard deployment. Installing sing-box does not require these permissions.
+
 ```bash
 chmod 600 agent-config/agent.json
 docker compose up -d
 docker compose logs -f agent
 ```
 
-- **Networking:** Cores bind directly to host ports. Allow required inbound traffic in the host firewall; no management port is published. The default container has neither `NET_ADMIN` nor TUN access. Use a native installation for automatic port hopping or Tsubasa unless you manage the extra host permissions yourself.
+- **Networking:** Cores bind directly to host ports. Allow required inbound traffic in the host firewall; no management port is published. Automatic port hopping requires `NET_ADMIN` and nftables, but not TUN. If Tsubasa gateway mode needs to write read-only sysctls, prefer a native installation over a privileged container.
 - **Upgrades:** Enrollment replaces `agent-config/agent.json` with persistent credentials. **Never overwrite or share it.** Keep this directory and the `agent-data` volume. Adjust the tag as needed and run `docker compose pull && docker compose up -d` for published images, not the panel updater or host scripts. `docker compose down` removes the container; omit `-v` to keep data.
 
 ## Quick Start
