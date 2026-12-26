@@ -29,7 +29,7 @@ function Editor({ title, children, error, pending, onSave, onClose, onPreview, o
   const [confirm, setConfirm] = useState(false);
   const close = () => dirty ? setConfirm(true) : onClose();
   return (
-    <Drawer open title={title} size={820} mask={{ closable: false }} onClose={pending ? undefined : close}
+    <Drawer open title={title} size={820} classNames={{ body: 'sc-editor-body' }} mask={{ closable: false }} onClose={pending ? undefined : close}
       footer={<div className="sub-rows">
         {error && <Alert type="error" showIcon title={error} />}
         <div className="sc-editor-actions">

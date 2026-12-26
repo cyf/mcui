@@ -209,10 +209,19 @@ button.sc-choice:focus-visible {
   gap: 8px;
 }
 
+.sc-editor-body {
+  --sc-drawer-px: 24px;
+  --sc-drawer-py: 20px;
+  padding: var(--sc-drawer-py) var(--sc-drawer-px) !important;
+}
+
 .sc-profile-tabs > .ant-tabs-nav {
   position: sticky;
-  top: 0;
+  top: calc(-1 * var(--sc-drawer-py));
   z-index: 3;
+  margin-inline: calc(-1 * var(--sc-drawer-px));
+  padding-inline: var(--sc-drawer-px);
+  padding-top: 6px;
   background: var(--mcui-surface-elevated);
 }
 
@@ -264,5 +273,22 @@ button.sc-choice:focus-visible {
   .sc-choice .ant-btn {
     min-width: 30px;
     height: 32px;
+  }
+
+  .sc-editor-body {
+    --sc-drawer-px: 16px;
+    --sc-drawer-py: 16px;
+  }
+
+  .sc-editor-actions {
+    gap: 6px;
+  }
+
+  .sc-editor-actions > :first-child {
+    margin-inline-end: 0;
+  }
+
+  .sc-editor-actions .ant-btn {
+    padding-inline: 10px;
   }
 }

@@ -491,6 +491,7 @@ export default function App() {
       input={{ autoComplete: 'off' }}
       textArea={{ autoComplete: 'off' }}
       select={{ autoComplete: 'off' }}
+      button={{ autoInsertSpace: false }}
       theme={antdTheme}
     >
       {booting ? (
