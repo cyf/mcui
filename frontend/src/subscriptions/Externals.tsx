@@ -144,15 +144,22 @@ export default function Externals() {
         const used = refs.get(n.id) ?? [];
         return <div className="sc-entry" key={n.id}>
           <div>
-            <Checkbox checked={selected.has(n.id)} onChange={e => setIds(e.target.checked ? [...ids, n.id] : ids.filter(id => id !== n.id))}>
-              <strong>{n.name}</strong> · #{n.id}
-            </Checkbox>
-            <Tag color={n.enabled ? 'success' : 'default'}>{n.enabled ? actions.enable : actions.disable}</Tag>
-            <div className="sub-meta">{[n.region, formatProtocolLabel(n.protocol), n.format === 'clash' ? 'Clash' : 'URI'].filter(Boolean).join(' · ')}</div>
+            <div className="mcui-inline-row">
+              <Checkbox checked={selected.has(n.id)} onChange={e => setIds(e.target.checked ? [...ids, n.id] : ids.filter(id => id !== n.id))}>
+                <strong>{n.name}</strong> · #{n.id}
+              </Checkbox>
+              <Tag color={n.enabled ? 'success' : 'default'} style={{ marginInlineEnd: 0 }}>
+                {n.enabled ? actions.enable : actions.disable}
+              </Tag>
+            </div>
+            <div className="sub-meta" style={{ marginTop: 2 }}>{[n.region, formatProtocolLabel(n.protocol), n.format === 'clash' ? 'Clash' : 'URI'].filter(Boolean).join(' · ')}</div>
           </div>
           <div>
-            {n.tags?.map(tag => <Tag key={tag}>{tag}</Tag>)}{n.note}
-            <div className="sub-meta">{used.length ? tx('引用：', 'Used by: ') + used.join(' · ') : tx('未引用', 'Unused')}</div>
+            <div className="mcui-inline-row">
+              {n.tags?.map(tag => <Tag key={tag} style={{ marginInlineEnd: 0 }}>{tag}</Tag>)}
+              {n.note && <span>{n.note}</span>}
+            </div>
+            <div className="sub-meta" style={{ marginTop: 2 }}>{used.length ? tx('引用：', 'Used by: ') + used.join(' · ') : tx('未引用', 'Unused')}</div>
           </div>
           <div className="sc-row-actions">
             <Button size="small" icon={<EditOutlined />} onClick={() => setEditing(n)}>{tx('编辑', 'Edit')}</Button>

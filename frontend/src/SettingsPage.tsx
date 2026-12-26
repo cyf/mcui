@@ -157,18 +157,18 @@ export default function SettingsPage({ user, themeConfig, onChangeTheme, onPassw
     themeConfig.palette === DEFAULT_THEME_CONFIG.palette;
 
   return (
-    <Space orientation="vertical" size={16} className="mcui-settings-shell">
+    <div className="mcui-page-shell mcui-settings-shell">
       <div className="mcui-page-header">
         <div className="mcui-page-header-meta">
-          <Typography.Title level={5} style={{ margin: '0 0 2px' }}>
+          <Typography.Title level={5} className="mcui-page-title">
             {tx('系统设置与运维中心', 'Settings & Operations Center')}
           </Typography.Title>
-          <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+          <span className="mcui-page-subtitle">
             {tx(
               '外观与多语言、账号与 2FA 加固、告警与 Bot、API Token 与 OpenAPI、LDAP 同步、备份迁移以及审计日志',
               'Appearance & language, security & 2FA, notifications, API tokens & OpenAPI, LDAP sync, backups, and audit logs',
             )}
-          </Typography.Text>
+          </span>
         </div>
       </div>
 
@@ -581,6 +581,6 @@ export default function SettingsPage({ user, themeConfig, onChangeTheme, onPassw
           },
         ]}
       />
-    </Space>
+    </div>
   );
 }

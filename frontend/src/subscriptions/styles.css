@@ -26,10 +26,16 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
   gap: 12px 22px;
-  padding: 16px 4px;
+  padding: 14px 12px;
   align-items: center;
   border-top: 1px solid var(--mcui-border);
+  border-radius: 8px;
   overflow-wrap: anywhere;
+  transition: background 0.16s ease;
+}
+
+.sc-entry:hover {
+  background: var(--mcui-surface-subtle);
 }
 
 .sc-remote .sc-row-actions {

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, Empty, Input, Modal, Pagination, Select, Skeleton, Tabs, Tag, Tooltip, message } from 'antd';
+import { Alert, Button, Card, Empty, Input, Modal, Pagination, Select, Skeleton, Tabs, Tag, Tooltip, Typography, message } from 'antd';
 import { DeleteOutlined, EditOutlined, EyeOutlined, PlusOutlined, QrcodeOutlined, SearchOutlined } from '@ant-design/icons';
 import { apiRequest, type ClientItem, type InboundItem } from './api';
 import { useI18n } from './i18n';
@@ -212,18 +212,33 @@ export default function SubscriptionsPage() {
   const tab = params.get('tab');
   const active = tab === 'groups' || tab === 'externals' || tab === 'remotes' || tab === 'templates' ? tab : 'profiles';
   return (
-    <Card size="small" className="mcui-card">
-      <Tabs destroyOnHidden activeKey={active} onChange={key => {
-        const next = new URLSearchParams(params);
-        next.set('tab', key);
-        setParams(next);
-      }} items={[
-        { key: 'profiles', label: tx('订阅方案', 'Profiles'), children: <CatalogTab resource="profiles" /> },
-        { key: 'groups', label: tx('分组', 'Groups'), children: <CatalogTab resource="groups" /> },
-        { key: 'externals', label: tx('外部节点', 'External nodes'), children: <Externals /> },
-        { key: 'remotes', label: tx('远程订阅', 'Remote subscriptions'), children: <Remotes /> },
-        { key: 'templates', label: tx('模板', 'Templates'), children: <SubscriptionTemplates /> },
-      ]} />
-    </Card>
+    <div className="mcui-page-shell">
+      <div className="mcui-page-header">
+        <div className="mcui-page-header-meta">
+          <Typography.Title level={5} className="mcui-page-title">
+            {tx('订阅中心', 'Subscription Center')}
+          </Typography.Title>
+          <span className="mcui-page-subtitle">
+            {tx(
+              '编排多客户端订阅方案、可复用节点分组、外部节点、远程订阅源与输出模板',
+              'Compose subscription profiles, reusable inbound groups, external nodes, remote feeds, and output templates',
+            )}
+          </span>
+        </div>
+      </div>
+      <Card size="small" className="mcui-card">
+        <Tabs destroyOnHidden activeKey={active} onChange={key => {
+          const next = new URLSearchParams(params);
+          next.set('tab', key);
+          setParams(next);
+        }} items={[
+          { key: 'profiles', label: tx('订阅方案', 'Profiles'), children: <CatalogTab resource="profiles" /> },
+          { key: 'groups', label: tx('分组', 'Groups'), children: <CatalogTab resource="groups" /> },
+          { key: 'externals', label: tx('外部节点', 'External nodes'), children: <Externals /> },
+          { key: 'remotes', label: tx('远程订阅', 'Remote subscriptions'), children: <Remotes /> },
+          { key: 'templates', label: tx('模板', 'Templates'), children: <SubscriptionTemplates /> },
+        ]} />
+      </Card>
+    </div>
   );
 }

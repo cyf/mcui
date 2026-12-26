@@ -113,11 +113,19 @@ export function RemoteModal({ action, refs, onClose, onCreate }: {
       {kind === 'delete' && <p>{tx('将永久删除此远程订阅及全部快照。', 'Permanently delete the feed and all its snapshots.')}</p>}
       {kind === 'refresh' && !diff && <p>{tx('先拉取变更供核对。确认前不会替换当前快照。', 'Review the changes before replacing the current snapshot.')}</p>}
       {kind === 'schedule' && <>
-        <label><Switch checked={enabled} onChange={setEnabled} disabled={pending} /> {tx('自动刷新', 'Automatic refresh')}</label>
+        <div className="mcui-switch-tile">
+          <span className="mcui-switch-tile-label">{tx('启用定时自动刷新', 'Automatic refresh')}</span>
+          <Switch checked={enabled} onChange={setEnabled} disabled={pending} />
+        </div>
         {enabled && <>
-          <label>{tx('间隔（15–10080 分钟）', 'Interval (15–10080 min)')} <InputNumber min={15} max={10080} precision={0} disabled={pending}
-            value={minutes || null} onChange={v => setMinutes(v ?? 0)} /></label>
-          <Checkbox checked={notify} disabled={pending} onChange={e => setNotify(e.target.checked)}>{tx('连续失败 3 次时通过已配置的渠道通知一次', 'Notify once via configured channels after three consecutive failures')}</Checkbox>
+          <div className="mcui-inline-row" style={{ justifyContent: 'space-between' }}>
+            <span>{tx('刷新间隔（15–10080 分钟）', 'Interval (15–10080 min)')}</span>
+            <InputNumber min={15} max={10080} precision={0} disabled={pending} style={{ width: 150 }}
+              value={minutes || null} onChange={v => setMinutes(v ?? 0)} />
+          </div>
+          <Checkbox checked={notify} disabled={pending} onChange={e => setNotify(e.target.checked)}>
+            {tx('连续失败 3 次时通过已配置的渠道通知一次', 'Notify once via configured channels after three consecutive failures')}
+          </Checkbox>
           <div className="sub-meta">{tx('部分成功时保留未匹配项。节点数下降一半或更多时停止本次更新，需手动预览确认。',
             'Partial results retain unmatched nodes. A drop of 50% or more requires manual review.')}</div>
         </>}

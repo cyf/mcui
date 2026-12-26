@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Button,
@@ -24,6 +24,7 @@ import {
   BellOutlined,
   CloudUploadOutlined,
   DownloadOutlined,
+  FolderOpenOutlined,
   ImportOutlined,
   LockOutlined,
   ReloadOutlined,
@@ -378,32 +379,27 @@ export function NotificationSettingsPanel() {
       }
     >
       <Form form={form} layout="vertical" onFinish={(v) => saveMutation.mutate(v)}>
-        <Typography.Text strong>{tx('告警事件开关', 'Alert Events')}</Typography.Text>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18, marginTop: 8, marginBottom: 14 }}>
-          <Form.Item name="onNodeOffline" label={tx('节点离线 / 恢复', 'Node Offline / Online')} valuePropName="checked" style={{ marginBottom: 0 }}>
-            <Switch />
-          </Form.Item>
-          <Form.Item name="onCoreCrash" label={tx('内核异常退出', 'Core Crash')} valuePropName="checked" style={{ marginBottom: 0 }}>
-            <Switch />
-          </Form.Item>
-          <Form.Item name="onNodeRenewal" label={tx('服务器续费', 'Server renewal')} valuePropName="checked" style={{ marginBottom: 0 }}>
-            <Switch />
-          </Form.Item>
-          <Form.Item name="onNodeQuota" label={tx('服务器月流量 80%/100%', 'Server monthly usage 80%/100%')} valuePropName="checked" style={{ marginBottom: 0 }}>
-            <Switch />
-          </Form.Item>
-          <Form.Item name="onClientQuota" label={tx('客户端 80%/100% 流量', 'Client 80%/100% Quota')} valuePropName="checked" style={{ marginBottom: 0 }}>
-            <Switch />
-          </Form.Item>
-          <Form.Item name="onCertExpiry" label={tx('证书临期 / 续期失败', 'Cert Expiry / Renewal')} valuePropName="checked" style={{ marginBottom: 0 }}>
-            <Switch />
-          </Form.Item>
-          <Form.Item name="onLoginAlert" label={tx('异常登录 / 新 IP 登录', 'Login / New IP Alert')} valuePropName="checked" style={{ marginBottom: 0 }}>
-            <Switch />
-          </Form.Item>
-          <Form.Item name="onRealityWatch" label={tx('REALITY 目标切换', 'REALITY Watch Switch')} valuePropName="checked" style={{ marginBottom: 0 }}>
-            <Switch />
-          </Form.Item>
+        <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>
+          {tx('告警事件开关', 'Alert Events')}
+        </Typography.Text>
+        <div className="mcui-switch-grid" style={{ marginBottom: 14 }}>
+          {([
+            ['onNodeOffline', tx('节点离线 / 恢复', 'Node Offline / Online')],
+            ['onCoreCrash', tx('内核异常退出', 'Core Crash')],
+            ['onNodeRenewal', tx('服务器续费提醒', 'Server Renewal')],
+            ['onNodeQuota', tx('服务器月流量 80%/100%', 'Server Monthly Quota 80%/100%')],
+            ['onClientQuota', tx('客户端 80%/100% 流量', 'Client 80%/100% Quota')],
+            ['onCertExpiry', tx('证书临期 / 续期失败', 'Cert Expiry / Renewal')],
+            ['onLoginAlert', tx('异常登录 / 新 IP 登录', 'Login / New IP Alert')],
+            ['onRealityWatch', tx('REALITY 目标切换', 'REALITY Watch Switch')],
+          ] as const).map(([field, label]) => (
+            <div key={field} className="mcui-switch-tile">
+              <span className="mcui-switch-tile-label">{label}</span>
+              <Form.Item name={field} valuePropName="checked">
+                <Switch size="small" />
+              </Form.Item>
+            </div>
+          ))}
         </div>
         <div className="mcui-form-grid-2" style={{ marginBottom: 4 }}>
           <Form.Item
@@ -513,8 +509,10 @@ export function BackupMigrationPanel() {
   const [restoreFile, setRestoreFile] = useState<File | null>(null);
   const [restoreReport, setRestoreReport] = useState<RestoreReport | null>(null);
   const [restoring, setRestoring] = useState(false);
+  const restoreInputRef = useRef<HTMLInputElement>(null);
 
   const [xuiFile, setXuiFile] = useState<File | null>(null);
+  const xuiInputRef = useRef<HTMLInputElement>(null);
   const [xuiNodeId, setXuiNodeId] = useState<number | undefined>(undefined);
   const [xuiCore, setXuiCore] = useState<'xray' | 'sing-box'>('xray');
   const [xuiImporting, setXuiImporting] = useState(false);
@@ -693,10 +691,20 @@ export function BackupMigrationPanel() {
 
           <Space wrap align="center">
             <input
+              ref={restoreInputRef}
+              hidden
               type="file"
               accept=".tar.gz,.tgz,.bak"
               onChange={(e) => setRestoreFile(e.target.files?.[0] ?? null)}
             />
+            <div className="mcui-file-picker">
+              <Button size="small" icon={<FolderOpenOutlined />} onClick={() => restoreInputRef.current?.click()}>
+                {tx('选择快照包', 'Choose File')}
+              </Button>
+              <span className="mcui-file-picker-name mono" title={restoreFile?.name}>
+                {restoreFile ? restoreFile.name : tx('未选择 (.tar.gz / .bak)', 'No file (.tar.gz / .bak)')}
+              </span>
+            </div>
             <Input.Password
               style={{ width: 220 }}
               placeholder={tx('解密口令 (未加密可留空)', 'Passphrase (if encrypted)')}
@@ -879,7 +887,7 @@ export function BackupMigrationPanel() {
               'Upload a 3x-ui SQLite database (typically /etc/x-ui/x-ui.db) to import VLESS / VMess / Trojan / Shadowsocks inbounds, clients, and bindings; port conflicts are skipped.',
             )}
           </Typography.Text>
-          <Space wrap>
+          <Space wrap align="center">
             <Select
               style={{ width: 220 }}
               placeholder={tx('选择目标节点', 'Select target node')}
@@ -896,7 +904,21 @@ export function BackupMigrationPanel() {
                 { label: 'sing-box', value: 'sing-box' },
               ]}
             />
-            <input type="file" accept=".db,.sqlite,.sqlite3" onChange={(e) => setXuiFile(e.target.files?.[0] ?? null)} />
+            <input
+              ref={xuiInputRef}
+              hidden
+              type="file"
+              accept=".db,.sqlite,.sqlite3"
+              onChange={(e) => setXuiFile(e.target.files?.[0] ?? null)}
+            />
+            <div className="mcui-file-picker">
+              <Button size="small" icon={<FolderOpenOutlined />} onClick={() => xuiInputRef.current?.click()}>
+                {tx('选择 x-ui.db', 'Choose x-ui.db')}
+              </Button>
+              <span className="mcui-file-picker-name mono" title={xuiFile?.name}>
+                {xuiFile ? xuiFile.name : tx('未选择数据库文件', 'No database file')}
+              </span>
+            </div>
             <Button type="primary" icon={<ImportOutlined />} loading={xuiImporting} onClick={handleImport3xUI}>
               {tx('一键导入', 'Import')}
             </Button>

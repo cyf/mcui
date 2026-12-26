@@ -580,22 +580,34 @@ export function LDAPSyncPanel() {
         )}
 
         <Form form={form} layout="vertical" disabled={isLoading} onFinish={(v) => saveMutation.mutate(v)}>
-          <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', marginBottom: 12 }}>
-            <Form.Item name="enabled" label={tx('启用定时同步', 'Enable Periodic Sync')} valuePropName="checked" style={{ marginBottom: 0 }}>
-              <Switch />
-            </Form.Item>
-            <Form.Item name="useTls" label="LDAPS (TLS)" valuePropName="checked" style={{ marginBottom: 0 }}>
-              <Switch />
-            </Form.Item>
-            <Form.Item name="startTls" label="StartTLS" valuePropName="checked" style={{ marginBottom: 0 }}>
-              <Switch />
-            </Form.Item>
-            <Form.Item name="insecureSkipVerify" label={tx('跳过证书校验', 'Skip TLS Verify')} valuePropName="checked" style={{ marginBottom: 0 }}>
-              <Switch />
-            </Form.Item>
+          <div className="mcui-switch-grid" style={{ marginBottom: 14 }}>
+            <div className="mcui-switch-tile">
+              <span className="mcui-switch-tile-label">{tx('启用定时同步', 'Enable Periodic Sync')}</span>
+              <Form.Item name="enabled" valuePropName="checked">
+                <Switch size="small" />
+              </Form.Item>
+            </div>
+            <div className="mcui-switch-tile">
+              <span className="mcui-switch-tile-label">LDAPS (TLS)</span>
+              <Form.Item name="useTls" valuePropName="checked">
+                <Switch size="small" />
+              </Form.Item>
+            </div>
+            <div className="mcui-switch-tile">
+              <span className="mcui-switch-tile-label">StartTLS</span>
+              <Form.Item name="startTls" valuePropName="checked">
+                <Switch size="small" />
+              </Form.Item>
+            </div>
+            <div className="mcui-switch-tile">
+              <span className="mcui-switch-tile-label">{tx('跳过证书校验', 'Skip TLS Verify')}</span>
+              <Form.Item name="insecureSkipVerify" valuePropName="checked">
+                <Switch size="small" />
+              </Form.Item>
+            </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 120px 150px', gap: 12 }}>
+          <div className="mcui-form-grid-host">
             <Form.Item name="host" label={tx('LDAP 服务器地址', 'LDAP Host')}>
               <Input placeholder="ldap.example.com" />
             </Form.Item>
@@ -607,7 +619,7 @@ export function LDAPSyncPanel() {
             </Form.Item>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div className="mcui-form-grid-2">
             <Form.Item name="bindDn" label="Bind DN">
               <Input placeholder="cn=readonly,dc=example,dc=com" className="mono" />
             </Form.Item>
@@ -621,7 +633,7 @@ export function LDAPSyncPanel() {
             </Form.Item>
           )}
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div className="mcui-form-grid-2">
             <Form.Item name="baseDn" label="Base DN">
               <Input placeholder="ou=users,dc=example,dc=com" className="mono" />
             </Form.Item>
@@ -630,7 +642,7 @@ export function LDAPSyncPanel() {
             </Form.Item>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr auto', gap: 12, alignItems: 'end' }}>
+          <div className="mcui-form-grid-3-switch">
             <Form.Item name="emailAttr" label={tx('用户标识属性', 'Email / Username Attr')}>
               <Input placeholder="mail" className="mono" />
             </Form.Item>
@@ -645,19 +657,28 @@ export function LDAPSyncPanel() {
             </Form.Item>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '140px 140px auto auto', gap: 16, alignItems: 'end' }}>
+          <div className="mcui-form-grid-2">
             <Form.Item name="defaultTotalGB" label={tx('默认配额 (GB, 0=不限)', 'Default Quota (GB)')}>
               <InputNumber min={0} style={{ width: '100%' }} />
             </Form.Item>
             <Form.Item name="defaultExpiryDays" label={tx('默认有效天数 (0=永久)', 'Default Days (0=never)')}>
               <InputNumber min={0} style={{ width: '100%' }} />
             </Form.Item>
-            <Form.Item name="autoCreate" label={tx('自动建号', 'Auto Create')} valuePropName="checked">
-              <Switch />
-            </Form.Item>
-            <Form.Item name="autoDisable" label={tx('移除自动禁用', 'Auto Disable')} valuePropName="checked">
-              <Switch />
-            </Form.Item>
+          </div>
+
+          <div className="mcui-switch-grid" style={{ marginBottom: 14 }}>
+            <div className="mcui-switch-tile">
+              <span className="mcui-switch-tile-label">{tx('目录新用户自动建号', 'Auto Create New Users')}</span>
+              <Form.Item name="autoCreate" valuePropName="checked">
+                <Switch size="small" />
+              </Form.Item>
+            </div>
+            <div className="mcui-switch-tile">
+              <span className="mcui-switch-tile-label">{tx('目录移除后自动禁用', 'Auto Disable Removed Users')}</span>
+              <Form.Item name="autoDisable" valuePropName="checked">
+                <Switch size="small" />
+              </Form.Item>
+            </div>
           </div>
 
           <Form.Item
