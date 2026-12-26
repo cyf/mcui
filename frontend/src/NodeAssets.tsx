@@ -75,17 +75,38 @@ export function NodeAssetCard({ asset, failed }: { asset?: Asset; failed: boolea
   };
   return <Card size="small" className="mcui-card" title={tx('服务器资产', 'Server asset')}
     extra={<Button type="link" size="small" onClick={edit}>{tx('编辑资产', 'Edit asset')}</Button>}>
-    <Space orientation="vertical" style={{ width: '100%' }}>
-      <AssetSummary asset={asset} />
-      <Space wrap>
-        {asset.costCents > 0 && <strong>{asset.currency} {(asset.costCents / 100).toFixed(2)}</strong>}
-        {asset.cycle && <Tag>{cycles[asset.cycle]}</Tag>}
-        {asset.renewalDate && <Tag color={renewalColor}>{tx('续费', 'Renewal')} · {asset.renewalDate} UTC</Tag>}
-      </Space>
-      <Typography.Text type="secondary">{asset.month} UTC · ↑ {formatBytes(asset.upload)} · ↓ {formatBytes(asset.download)}</Typography.Text>
-      <div>{directions[asset.direction]} · {formatBytes(asset.used)} / {asset.monthlyBytes ? formatBytes(asset.monthlyBytes) : tx('不限', 'Unlimited')}</div>
-      {!!asset.monthlyBytes && <Progress size="small" percent={Math.min(100, percent)} format={() => `${percent.toFixed(1)}%`}
-        strokeColor={percent >= 100 ? 'var(--mcui-danger)' : percent >= 80 ? 'var(--mcui-warning)' : 'var(--mcui-accent)'} />}
+    <Space orientation="vertical" size={10} style={{ width: '100%' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+        <AssetSummary asset={asset} />
+        <Space size={6} wrap>
+          {asset.costCents > 0 && <strong className="mono">{asset.currency} {(asset.costCents / 100).toFixed(2)}</strong>}
+          {asset.cycle && <Tag style={{ marginInlineEnd: 0 }}>{cycles[asset.cycle]}</Tag>}
+          {asset.renewalDate && <Tag color={renewalColor} style={{ marginInlineEnd: 0 }}>{tx('续费', 'Renewal')} · {asset.renewalDate} UTC</Tag>}
+        </Space>
+      </div>
+      <div className="mcui-sub-card" style={{ background: 'var(--mcui-surface-subtle)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, fontSize: 12.5 }}>
+          <span>
+            <strong>{directions[asset.direction]}</strong>
+            {' · '}
+            <span className="mono">
+              {formatBytes(asset.used)} / {asset.monthlyBytes ? formatBytes(asset.monthlyBytes) : tx('不限', 'Unlimited')}
+            </span>
+          </span>
+          <Typography.Text type="secondary" className="mono" style={{ fontSize: 12 }}>
+            {asset.month} UTC · ↑{formatBytes(asset.upload)} · ↓{formatBytes(asset.download)}
+          </Typography.Text>
+        </div>
+        {!!asset.monthlyBytes && (
+          <Progress
+            size="small"
+            style={{ marginTop: 6, marginBottom: 0 }}
+            percent={Math.min(100, percent)}
+            format={() => `${percent.toFixed(1)}%`}
+            strokeColor={percent >= 100 ? 'var(--mcui-danger)' : percent >= 80 ? 'var(--mcui-warning)' : 'var(--mcui-accent)'}
+          />
+        )}
+      </div>
     </Space>
     <Modal title={tx('编辑服务器资产', 'Edit server asset')} open={open} forceRender width={680} confirmLoading={save.isPending}
       onCancel={() => setOpen(false)} onOk={() => form.submit()}>

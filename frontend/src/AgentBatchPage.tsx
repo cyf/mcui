@@ -26,12 +26,12 @@ export default function AgentBatchPage() {
     <div className="mcui-batch">
       <div className="mcui-page-header">
         <div className="mcui-page-header-meta">
-          <Typography.Title level={5} style={{ margin: '0 0 2px' }}>
+          <Typography.Title level={5} className="mcui-page-title">
             {tx('批量更新 Agent', 'Batch update Agents')}
           </Typography.Title>
-          <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+          <span className="mcui-page-subtitle">
             {tx('筛选目标节点并统一下发远程自更新，实时跟踪各节点状态与失败重试', 'Select eligible nodes, dispatch remote self-updates, and track per-node progress and retries')}
-          </Typography.Text>
+          </span>
         </div>
         <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/nodes')}>
           {tx('返回节点', 'Back to nodes')}
@@ -155,19 +155,37 @@ function BatchForm({ nodes }: { nodes: NodeItem[] }) {
           )}
         </Space>
       </Card>
-      <Card size="small" className="mcui-card" styles={{ body: { paddingBlock: 0 } }}>
+      <Card size="small" className="mcui-card" styles={{ body: { paddingBlock: 4 } }}>
         {batch ? results.map(({ id, state, detail }) => (
           <div className="mcui-batch-row" key={id}>
-            <div>{byId.get(id)?.name ?? `#${id}`}{detail && <div><Typography.Text type="secondary">{detail}</Typography.Text></div>}</div>
-            <Tag color={labels[state][0]}>{labels[state][1]}</Tag>
+            <div>
+              <Typography.Text strong>{byId.get(id)?.name ?? `#${id}`}</Typography.Text>
+              {detail && (
+                <div>
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    {detail}
+                  </Typography.Text>
+                </div>
+              )}
+            </div>
+            <Tag color={labels[state][0]} style={{ marginInlineEnd: 0 }}>{labels[state][1]}</Tag>
           </div>
         )) : shown.length ? shown.map(n => {
           const reason = updateUnavailableReason(n) || (n.latestAgentVersion !== target ? tx('版本刷新中', 'Refreshing release') : '');
           return (
             <div className="mcui-batch-row" key={n.id}>
-              <Checkbox disabled={!!reason} checked={!reason && checked.has(n.id)} onChange={e => toggle([n], e.target.checked)}>
-                {n.name}
-                <div><Typography.Text type="secondary">{n.agentVersion || '—'}{reason ? ` · ${reason}` : ` → ${target}`}</Typography.Text></div>
+              <Checkbox
+                disabled={!!reason}
+                checked={!reason && checked.has(n.id)}
+                onChange={e => toggle([n], e.target.checked)}
+                style={{ alignItems: 'center' }}
+              >
+                <span style={{ display: 'inline-flex', flexDirection: 'column', verticalAlign: 'middle', lineHeight: 1.35 }}>
+                  <span style={{ fontWeight: 550 }}>{n.name}</span>
+                  <Typography.Text type="secondary" className="mono" style={{ fontSize: 12 }}>
+                    {n.agentVersion || '—'}{reason ? ` · ${reason}` : ` → ${target}`}
+                  </Typography.Text>
+                </span>
               </Checkbox>
               <Badge status={n.online ? 'success' : 'default'} text={n.online ? tx('在线', 'Online') : tx('离线', 'Offline')} />
             </div>

@@ -5,7 +5,6 @@ import {
   Button,
   Card,
   Collapse,
-  Descriptions,
   Drawer,
   Empty,
   Form,
@@ -18,6 +17,7 @@ import {
   Space,
   Spin,
   Switch,
+  Tabs,
   Tag,
   Tooltip,
   Typography,
@@ -120,6 +120,7 @@ export default function NodesPage() {
     setSearchParams(next, { replace: true });
   };
   const [reconcilingId, setReconcilingId] = useState<number | null>(null);
+  const [drawerTab, setDrawerTab] = useState<'cores' | 'telemetry'>('cores');
   const [createOpen, setCreateOpen] = useState(false);
   const [createAdvancedOpen, setCreateAdvancedOpen] = useState<string[]>([]);
   const [editingNode, setEditingNode] = useState<NodeItem | null>(null);
@@ -465,30 +466,48 @@ export default function NodesPage() {
   };
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+    <div className="mcui-page-shell">
       <div className="mcui-page-header">
         <div className="mcui-page-header-meta">
-          <Typography.Title level={5} style={{ margin: '0 0 2px' }}>
+          <Typography.Title level={5} className="mcui-page-title">
             {tx('节点与内核管理', 'Nodes & Cores')}
           </Typography.Title>
-          <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+          <span className="mcui-page-subtitle">
             {tx(
-              '先部署零端口 Agent 建立反向连接，再按需为节点安装并托管代理内核',
-              'Deploy a zero-port Agent to connect back, then install and manage proxy cores on demand',
+              '零端口 Agent 反向接入，按需在节点插槽中安装并托管代理内核',
+              'Zero-port Agent reverse tunnels with on-demand proxy core deployment',
             )}
-          </Typography.Text>
+          </span>
         </div>
 
-        <div className="mcui-filter-bar">
-          <Input
-            allowClear
-            autoComplete="off"
-            prefix={<SearchOutlined />}
-            placeholder={tx('名称 / IP / 地区 / 标签 / 服务商', 'Name / IP / region / tag / provider')}
-            value={keyword}
-            onChange={(e) => updateNodeFilters({ q: e.target.value })}
-            style={{ flex: '1 1 190px', minWidth: 180, maxWidth: 260 }}
-          />
+        <Space size={8} wrap>
+          <Button icon={<CloudUploadOutlined />} disabled={!updateCount} onClick={() => navigate('/nodes/batch-update')}>
+            {tx('批量更新', 'Batch update')} ({updateCount})
+          </Button>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>
+            {tx('添加节点', 'Add Node')}
+          </Button>
+        </Space>
+      </div>
+
+      {nodes.length > 0 && (
+        <div className="mcui-toolbar">
+          <div className="mcui-toolbar-group" style={{ flex: '1 1 240px' }}>
+            <Input
+              allowClear
+              autoComplete="off"
+              prefix={<SearchOutlined />}
+              placeholder={tx('搜索名称 / IP / 地区 / 标签 / 服务商', 'Search name / IP / region / tag / provider')}
+              value={keyword}
+              onChange={(e) => updateNodeFilters({ q: e.target.value })}
+              style={{ maxWidth: 320, width: '100%' }}
+            />
+            {(keyword.trim().length > 0 || statusFilter !== 'all') && (
+              <Button type="link" size="small" onClick={() => updateNodeFilters({ q: '', status: 'all' })}>
+                {tx('重置筛选', 'Reset')}
+              </Button>
+            )}
+          </div>
           <Segmented
             value={statusFilter}
             onChange={(v) => updateNodeFilters({ status: v as StatusFilter })}
@@ -498,14 +517,8 @@ export default function NodesPage() {
               { label: tx(`离线 (${nodes.length - onlineCount})`, `Offline (${nodes.length - onlineCount})`), value: 'offline' },
             ]}
           />
-          <Button icon={<CloudUploadOutlined />} disabled={!updateCount} onClick={() => navigate('/nodes/batch-update')}>
-            {tx('批量更新', 'Batch update')} ({updateCount})
-          </Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>
-            {tx('添加节点', 'Add Node')}
-          </Button>
         </div>
-      </div>
+      )}
 
       {nodes.length === 0 && isLoading ? (
         <div className="node-grid">
@@ -621,7 +634,7 @@ export default function NodesPage() {
                   </Space>
                 }
               >
-                <Space orientation="vertical" size={12} style={{ width: '100%' }}>
+                <Space orientation="vertical" size={10} style={{ width: '100%' }}>
                   <AssetSummary asset={assetMap?.get(n.id)} />
                   <div className="mcui-kv-row">
                     <Typography.Text type="secondary" className="mcui-kv-label">
@@ -648,7 +661,7 @@ export default function NodesPage() {
 
                   <div className="mcui-form-grid-2">
                     <div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, lineHeight: 1.25 }}>
                         <Typography.Text type="secondary">CPU</Typography.Text>
                         <span className="mono">{n.cpuPercent.toFixed(1)}%</span>
                       </div>
@@ -656,11 +669,12 @@ export default function NodesPage() {
                         percent={cpuPct}
                         size="small"
                         showInfo={false}
+                        style={{ margin: 0 }}
                         strokeColor={cpuPct >= 85 ? 'var(--mcui-danger)' : cpuPct >= 70 ? 'var(--mcui-warning)' : 'var(--mcui-accent)'}
                       />
                     </div>
                     <div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, lineHeight: 1.25 }}>
                         <Typography.Text type="secondary">{tx('内存', 'Memory')}</Typography.Text>
                         <span className="mono">{memPct}%</span>
                       </div>
@@ -668,6 +682,7 @@ export default function NodesPage() {
                         percent={memPct}
                         size="small"
                         showInfo={false}
+                        style={{ margin: 0 }}
                         strokeColor={memPct >= 85 ? 'var(--mcui-danger)' : memPct >= 70 ? 'var(--mcui-warning)' : 'var(--mcui-success)'}
                       />
                     </div>
@@ -678,15 +693,22 @@ export default function NodesPage() {
                     style={{
                       display: 'flex',
                       justifyContent: 'space-between',
+                      alignItems: 'center',
                       gap: 8,
                       fontSize: 12,
-                      paddingTop: 6,
+                      paddingTop: 8,
                       borderTop: '1px solid var(--mcui-border)',
                       color: 'var(--mcui-text-secondary)',
                     }}
                   >
-                    <span className="mcui-nowrap">↑ {formatSpeed(n.netUpRate)}</span>
-                    <span className="mcui-nowrap">↓ {formatSpeed(n.netDownRate)}</span>
+                    <Space size={10}>
+                      <span className="mcui-nowrap">
+                        <span style={{ color: 'var(--mcui-success)' }}>↑</span> {formatSpeed(n.netUpRate)}
+                      </span>
+                      <span className="mcui-nowrap">
+                        <span style={{ color: 'var(--mcui-accent)' }}>↓</span> {formatSpeed(n.netDownRate)}
+                      </span>
+                    </Space>
                     <span className="mcui-nowrap">{n.online ? formatUptime(n.uptime) : tx('离线', 'Offline')}</span>
                   </div>
                 </Space>
@@ -1093,133 +1115,177 @@ export default function NodesPage() {
             </Empty>
           )
         ) : (
-          <Space orientation="vertical" size={20} style={{ width: '100%' }}>
-            <Descriptions className="mcui-descriptions" size="small" bordered column={{ xs: 1, sm: 2 }}>
-              <Descriptions.Item label={tx('主机名', 'Hostname')}>{activeNode.hostname || '-'}</Descriptions.Item>
-              <Descriptions.Item label={tx('系统架构', 'OS / Arch')}>
-                {activeNode.os ? `${activeNode.os} / ${activeNode.arch}` : '-'}
-              </Descriptions.Item>
-              <Descriptions.Item label={tx('公网 IPv4', 'Public IPv4')}>{activeNode.publicIpv4 || '-'}</Descriptions.Item>
-              <Descriptions.Item label={tx('公网 IPv6', 'Public IPv6')}>{activeNode.publicIpv6 || '-'}</Descriptions.Item>
-              <Descriptions.Item label={tx('连接地址', 'Endpoint')}>{activeNode.publicHost || tx('自动使用公网 IP', 'Auto (public IP)')}</Descriptions.Item>
-              <Descriptions.Item label={tx('Agent 服务名', 'Agent Service')}>
-                <Space size={6} wrap>
-                  <span className="mono">{activeNode.agentService || DEFAULT_AGENT_SERVICE}</span>
+          <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+            <AssetSummary asset={assetMap?.get(activeNode.id)} />
+
+            <div className="mcui-node-summary-grid">
+              <div className="mcui-node-summary-item">
+                <div className="mcui-node-summary-label">{tx('连接地址', 'Endpoint')}</div>
+                <Tooltip title={activeNode.publicHost || activeNode.publicIpv4 || '-'}>
+                  <div className="mcui-node-summary-value mono">
+                    {activeNode.publicHost || tx('自动使用公网 IP', 'Auto (public IP)')}
+                  </div>
+                </Tooltip>
+              </div>
+              <div className="mcui-node-summary-item">
+                <div className="mcui-node-summary-label">{tx('公网 IPv4 / IPv6', 'Public IPv4 / IPv6')}</div>
+                <Tooltip title={[activeNode.publicIpv4, activeNode.publicIpv6].filter(Boolean).join(' / ') || '-'}>
+                  <div className="mcui-node-summary-value mono">
+                    {[activeNode.publicIpv4, activeNode.publicIpv6].filter(Boolean).join(' / ') || '-'}
+                  </div>
+                </Tooltip>
+              </div>
+              <div className="mcui-node-summary-item">
+                <div className="mcui-node-summary-label">{tx('主机 / 系统架构', 'Host / OS & Arch')}</div>
+                <Tooltip title={`${activeNode.hostname || '-'} · ${activeNode.os ? `${activeNode.os}/${activeNode.arch}` : '-'}`}>
+                  <div className="mcui-node-summary-value mono">
+                    {activeNode.hostname || '-'}
+                    {activeNode.os ? ` (${activeNode.os}/${activeNode.arch})` : ''}
+                  </div>
+                </Tooltip>
+              </div>
+              <div className="mcui-node-summary-item">
+                <div className="mcui-node-summary-label">{tx('Agent 版本', 'Agent Version')}</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  <span className="mono" style={{ fontSize: 13, fontWeight: 550 }}>
+                    {activeNode.agentVersion || '-'}
+                  </span>
+                  {activeNode.agentUpdateState === 'updating' ? (
+                    <Tag color="processing" style={{ marginInlineEnd: 0 }}>{tx('更新中...', 'Updating...')}</Tag>
+                  ) : activeNode.agentUpdateAvailable ? (
+                    activeNode.online && activeNode.agentCanSelfUpdate ? (
+                      <Popconfirm
+                        key={activeNode.latestAgentVersion}
+                        title={tx(`确认将 Agent 更新至 ${activeNode.latestAgentVersion}？`, `Update Agent to ${activeNode.latestAgentVersion}?`)}
+                        description={tx('Agent 下载校验完成后将自动重启，期间代理服务可能短暂中断数秒', 'Agent will restart automatically after verifying the download; proxy service may pause for a few seconds')}
+                        onConfirm={() => updateAgentMutation.mutate(activeNode)}
+                      >
+                        <Button
+                          size="small"
+                          type="primary"
+                          icon={<CloudUploadOutlined />}
+                          loading={updateAgentMutation.isPending}
+                          style={{ height: 22, fontSize: 11.5, paddingInline: 8 }}
+                        >
+                          {activeNode.latestAgentVersion}
+                        </Button>
+                      </Popconfirm>
+                    ) : (
+                      <Tag
+                        color="processing"
+                        style={{ marginInlineEnd: 0, cursor: 'pointer' }}
+                        onClick={() => openCommandsModal(activeNode)}
+                      >
+                        {tx(`可更新 ${activeNode.latestAgentVersion}`, `Update ${activeNode.latestAgentVersion}`)}
+                      </Tag>
+                    )
+                  ) : null}
+                </div>
+              </div>
+              <div className="mcui-node-summary-item">
+                <div className="mcui-node-summary-label">{tx('Agent 服务名', 'Agent Service')}</div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                  <span className="mcui-node-summary-value mono">
+                    {activeNode.agentService || DEFAULT_AGENT_SERVICE}
+                  </span>
                   <Button
                     type="link"
                     size="small"
                     icon={<EditOutlined />}
-                    style={{ paddingInline: 4, height: 'auto' }}
+                    style={{ paddingInline: 2, height: 'auto', flexShrink: 0 }}
                     onClick={() => openCommandsModal(activeNode, { editService: true })}
                   >
                     {tx('更改', 'Change')}
                   </Button>
-                </Space>
-              </Descriptions.Item>
-              <Descriptions.Item label={tx('内存占用', 'Memory')}>
-                {activeNode.memTotal > 0
-                  ? `${formatBytes(activeNode.memUsed)} / ${formatBytes(activeNode.memTotal)}`
-                  : '-'}
-              </Descriptions.Item>
-              <Descriptions.Item label={tx('Agent 版本', 'Agent Version')}>
-                <Space size={8} wrap>
-                  <span className="mono">{activeNode.agentVersion || '-'}</span>
-                  {activeNode.agentUpdateState === 'updating' ? (
-                    <Tag color="processing">{tx('更新中...', 'Updating...')}</Tag>
-                  ) : activeNode.agentUpdateAvailable ? (
-                    <>
-                      <Tag color="processing">{tx(`可更新至 ${activeNode.latestAgentVersion}`, `Update to ${activeNode.latestAgentVersion}`)}</Tag>
-                      {activeNode.online && (
-                        activeNode.agentCanSelfUpdate ? (
-                          <Popconfirm
-                            key={activeNode.latestAgentVersion}
-                            title={tx(`确认将 Agent 更新至 ${activeNode.latestAgentVersion}？`, `Update Agent to ${activeNode.latestAgentVersion}?`)}
-                            description={tx('Agent 下载校验完成后将自动重启，期间代理服务可能短暂中断数秒', 'Agent will restart automatically after verifying the download; proxy service may pause for a few seconds')}
-                            onConfirm={() => updateAgentMutation.mutate(activeNode)}
-                          >
-                            <Button
-                              size="small"
-                              type="primary"
-                              icon={<CloudUploadOutlined />}
-                              loading={updateAgentMutation.isPending}
-                            >
-                              {tx('更新 Agent', 'Update Agent')}
-                            </Button>
-                          </Popconfirm>
-                        ) : (
-                          <Button size="small" icon={<CloudUploadOutlined />} onClick={() => openCommandsModal(activeNode)}>
-                            {tx('手动更新', 'Manual Update')}
-                          </Button>
-                        )
-                      )}
-                    </>
-                  ) : null}
-                </Space>
-              </Descriptions.Item>
-              <Descriptions.Item label={tx('累计上行', 'Total Upload')}>{formatBytes(activeNode.netUpTotal)}</Descriptions.Item>
-              <Descriptions.Item label={tx('累计下行', 'Total Download')}>{formatBytes(activeNode.netDownTotal)}</Descriptions.Item>
-            </Descriptions>
-
-            <NodeAssetCard key={`asset-${activeNode.id}`} asset={assetMap?.get(activeNode.id)} failed={assets.isError} />
-            <NodePerformance key={activeNode.id} nodeId={activeNode.id} />
+                </div>
+              </div>
+              <div className="mcui-node-summary-item">
+                <div className="mcui-node-summary-label">{tx('内存 / 累计流量', 'Memory / Total Traffic')}</div>
+                <Tooltip
+                  title={`${tx('内存', 'MEM')}: ${activeNode.memTotal > 0 ? `${formatBytes(activeNode.memUsed)} / ${formatBytes(activeNode.memTotal)}` : '-'} · ↑ ${formatBytes(activeNode.netUpTotal)} / ↓ ${formatBytes(activeNode.netDownTotal)}`}
+                >
+                  <div className="mcui-node-summary-value mono">
+                    {activeNode.memTotal > 0 ? `${formatBytes(activeNode.memUsed)}/${formatBytes(activeNode.memTotal)}` : '-'}
+                    {' · '}↑{formatBytes(activeNode.netUpTotal)} ↓{formatBytes(activeNode.netDownTotal)}
+                  </div>
+                </Tooltip>
+              </div>
+            </div>
 
             {activeNode.agentUpdateState === 'failed' && activeNode.agentUpdateError && (
               <Alert type="error" showIcon title={tx(`Agent 更新失败: ${activeNode.agentUpdateError}`, `Agent update failed: ${activeNode.agentUpdateError}`)} />
             )}
 
-            <div>
-              <div className="mcui-section-header">
-                <Space size={8}>
-                  <Typography.Text strong style={{ fontSize: 14 }}>
-                    {tx('内核插槽 (Core Slots)', 'Core Slots')}
-                  </Typography.Text>
-                  <Tag style={{ marginInlineEnd: 0 }}>
-                    {installedCount} / {activeCoreSlots.length} {tx('已安装', 'installed')}
-                  </Tag>
-                </Space>
+            <Tabs
+              activeKey={drawerTab}
+              onChange={(key) => setDrawerTab(key as 'cores' | 'telemetry')}
+              tabBarExtraContent={
                 <Button size="small" icon={<CopyOutlined />} onClick={() => openCommandsModal(activeNode)}>
                   {tx('Agent 命令', 'Agent Commands')}
                 </Button>
-              </div>
-
-              {activeCoreSlots.length === 0 ? (
-                <Card className="mcui-card" size="small">
-                  <Empty
-                    image={Empty.PRESENTED_IMAGE_SIMPLE}
-                    description={tx('节点尚未上报可用内核插槽，Agent 首次上线后将自动同步', 'No core slots reported yet; they will sync once the Agent comes online')}
-                  >
-                    <Button size="small" icon={<CopyOutlined />} onClick={() => openCommandsModal(activeNode)}>
-                      {tx('查看 Agent 安装命令', 'View Agent Install Command')}
-                    </Button>
-                  </Empty>
-                </Card>
-              ) : (
-                <Space orientation="vertical" size={12} style={{ width: '100%' }}>
-                  {activeCoreSlots.map((slot) => (
-                    <CoreSlotCard
-                      key={slot.coreType}
-                      nodeId={activeNode.id}
-                      nodeOnline={activeNode.online}
-                      slot={slot}
-                      onOpenLogs={(ct) => openLogs(activeNode.id, ct)}
-                      onOpenInbounds={(ct) =>
-                        navigate(`/inbounds?node=${activeNode.id}&core=${encodeURIComponent(ct)}`)
-                      }
-                      onOpenRouting={
-                        slot.coreType === 'xray'
-                          ? () => navigate(`/routing?node=${activeNode.id}&core=xray`)
-                          : undefined
-                      }
-                      onOpenSingboxRouting={
-                        slot.coreType === 'sing-box'
-                          ? () => navigate(`/routing?node=${activeNode.id}&core=sing-box`)
-                          : undefined
-                      }
-                    />
-                  ))}
-                </Space>
-              )}
-            </div>
+              }
+              items={[
+                {
+                  key: 'cores',
+                  label: (
+                    <Space size={6}>
+                      <span>{tx('内核插槽', 'Core Slots')}</span>
+                      <Tag style={{ marginInlineEnd: 0 }}>
+                        {installedCount}/{activeCoreSlots.length}
+                      </Tag>
+                    </Space>
+                  ),
+                  children:
+                    activeCoreSlots.length === 0 ? (
+                      <Card className="mcui-card" size="small">
+                        <Empty
+                          image={Empty.PRESENTED_IMAGE_SIMPLE}
+                          description={tx('节点尚未上报可用内核插槽，Agent 首次上线后将自动同步', 'No core slots reported yet; they will sync once the Agent comes online')}
+                        >
+                          <Button size="small" icon={<CopyOutlined />} onClick={() => openCommandsModal(activeNode)}>
+                            {tx('查看 Agent 安装命令', 'View Agent Install Command')}
+                          </Button>
+                        </Empty>
+                      </Card>
+                    ) : (
+                      <Space orientation="vertical" size={10} style={{ width: '100%' }}>
+                        {activeCoreSlots.map((slot) => (
+                          <CoreSlotCard
+                            key={slot.coreType}
+                            nodeId={activeNode.id}
+                            nodeOnline={activeNode.online}
+                            slot={slot}
+                            onOpenLogs={(ct) => openLogs(activeNode.id, ct)}
+                            onOpenInbounds={(ct) =>
+                              navigate(`/inbounds?node=${activeNode.id}&core=${encodeURIComponent(ct)}`)
+                            }
+                            onOpenRouting={
+                              slot.coreType === 'xray'
+                                ? () => navigate(`/routing?node=${activeNode.id}&core=xray`)
+                                : undefined
+                            }
+                            onOpenSingboxRouting={
+                              slot.coreType === 'sing-box'
+                                ? () => navigate(`/routing?node=${activeNode.id}&core=sing-box`)
+                                : undefined
+                            }
+                          />
+                        ))}
+                      </Space>
+                    ),
+                },
+                {
+                  key: 'telemetry',
+                  label: tx('监控与资产', 'Telemetry & Asset'),
+                  children: (
+                    <Space orientation="vertical" size={14} style={{ width: '100%' }}>
+                      <NodePerformance key={activeNode.id} nodeId={activeNode.id} />
+                      <NodeAssetCard key={`asset-${activeNode.id}`} asset={assetMap?.get(activeNode.id)} failed={assets.isError} />
+                    </Space>
+                  ),
+                },
+              ]}
+            />
           </Space>
         )}
       </Drawer>
@@ -1255,6 +1321,6 @@ export default function NodesPage() {
           </div>
         )}
       </Modal>
-    </Space>
+    </div>
   );
 }

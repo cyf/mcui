@@ -21,11 +21,44 @@ function Plot({ data, metrics }: { data: History; metrics: { key: Metric; label:
   const index = cursor ?? Math.max(0, points.map((p) => p.samples > 0).lastIndexOf(true));
   const active = points[index];
   return <div style={{ width: '100%' }}>
-    <Space wrap size={[16, 4]} aria-live="polite">
-      {metrics.map(({ key, color, label }) => <span key={key}><span style={{ color }}>● </span>{label} <strong>{format(active[key])}</strong></span>)}
-    </Space>
-    <div style={{ display: 'flex', alignItems: 'stretch', gap: 6 }}>
-      <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', fontSize: 11 }}>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+      <Space wrap size={[14, 4]} aria-live="polite" style={{ fontSize: 12.5 }}>
+        {metrics.map(({ key, color, label }) => (
+          <span key={key} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+            <span style={{ width: 8, height: 8, borderRadius: '50%', background: color, display: 'inline-block' }} />
+            <span>{label}</span>
+            <strong className="mono">{format(active[key])}</strong>
+          </span>
+        ))}
+      </Space>
+      <Typography.Text type="secondary" className="mono" style={{ fontSize: 11.5 }}>
+        {stamp(active)} UTC · {data.stepMs / 3600000}h · {tx(`${active.samples} 次采样`, `${active.samples} samples`)}
+      </Typography.Text>
+    </div>
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'stretch',
+        gap: 8,
+        padding: '8px 10px',
+        borderRadius: 8,
+        border: '1px solid var(--mcui-border)',
+        background: 'var(--mcui-surface-subtle)',
+      }}
+    >
+      <div
+        className="mono"
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          fontSize: 11,
+          color: 'var(--mcui-text-secondary)',
+          textAlign: 'right',
+          minWidth: 54,
+          flexShrink: 0,
+        }}
+      >
         {[upper, upper / 2, 0].map((value) => <span key={value}>{format(value)}</span>)}
       </div>
       <svg width="100%" height="136" style={{ minWidth: 0, touchAction: 'pan-y' }} viewBox="0 0 600 136" preserveAspectRatio="none"
@@ -57,10 +90,10 @@ function Plot({ data, metrics }: { data: History; metrics: { key: Metric; label:
         </g>)}
       </svg>
     </div>
-    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11 }}><span>{stamp(points[0])}</span><span>{stamp(points[points.length - 1])}</span></div>
-    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-      {stamp(active)} UTC · {data.stepMs / 3600000}h · {tx(`${active.samples} 次采样`, `${active.samples} samples`)}
-    </Typography.Text>
+    <div className="mono" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--mcui-text-secondary)', marginTop: 4, paddingLeft: 73, paddingRight: 11 }}>
+      <span>{stamp(points[0])}</span>
+      <span>{stamp(points[points.length - 1])}</span>
+    </div>
   </div>;
 }
 
@@ -91,11 +124,11 @@ export default function NodePerformance({ nodeId }: { nodeId: number }) {
   return <Card className="mcui-card" size="small" title={tx('性能历史', 'Performance history')}
     extra={history.data && <Button type="link" size="small" onClick={() => setDays(history.data!.retentionDays)}>{tx('全局保留策略', 'Global retention')}</Button>}>
     <Space orientation="vertical" size={12} style={{ width: '100%' }}>
-      <Space wrap>
-        <Segmented size="small" options={['24h', '7d', '30d']} value={period} onChange={setPeriod} />
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
         <Segmented size="small" options={[{ value: 'usage', label: tx('使用率', 'Usage') }, { value: 'net', label: tx('网卡速率', 'Network') }]}
           value={network ? 'net' : 'usage'} onChange={(v) => setNetwork(v === 'net')} />
-      </Space>
+        <Segmented size="small" options={['24h', '7d', '30d']} value={period} onChange={setPeriod} />
+      </div>
       {history.isError ? <Alert type="error" title={tx('历史加载失败', 'History unavailable')} /> : history.isLoading ? tx('加载中…', 'Loading…') :
         history.data?.series.some((p) => p.samples > 0) ? <Plot key={period} data={history.data} metrics={metrics} /> :
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={tx('暂无样本，在线后每分钟采样一次', 'No samples. Sampled every minute while online.')} />}
