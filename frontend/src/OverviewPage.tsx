@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Button, Card, Empty, Progress, Segmented, Space, Table, Tag, Tooltip, Typography } from 'antd';
+import { Button, Card, Empty, Grid, Progress, Segmented, Space, Table, Tag, Tooltip, Typography } from 'antd';
 import {
   ApartmentOutlined,
   ArrowUpOutlined,
@@ -48,6 +48,8 @@ function formatAxisBytes(value: number): string {
 
 export default function OverviewPage() {
   const { tx } = useI18n();
+  const screens = Grid.useBreakpoint();
+  const isMobile = screens.md === false;
   const navigate = useNavigate();
   const wsConnected = useWsConnected();
   const [analyticsRange, setAnalyticsRange] = useState<'24h' | '7d' | '30d'>('24h');
@@ -670,7 +672,7 @@ export default function OverviewPage() {
               title: tx('快捷操作', 'Actions'),
               key: 'actions',
               width: 132,
-              fixed: 'right',
+              fixed: isMobile ? undefined : 'right',
               align: 'right',
               render: (_, r) => (
                 <div className="mcui-table-actions" onClick={(e) => e.stopPropagation()}>

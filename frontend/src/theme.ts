@@ -253,9 +253,9 @@ export function buildAntdTheme(config: ThemeConfig, resolvedDark: boolean): Antd
         borderRadiusLG: is3d ? 14 : 12,
       },
       Table: {
-        headerBg: resolvedDark ? 'rgba(255, 255, 255, 0.025)' : '#f8fafc',
+        headerBg: resolvedDark ? '#161f31' : '#f8fafc',
         headerColor: resolvedDark ? '#94a3b8' : '#64748b',
-        rowHoverBg: resolvedDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(37, 99, 235, 0.028)',
+        rowHoverBg: resolvedDark ? '#1a2436' : '#f2f6fe',
         borderColor: resolvedDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.06)',
         cellPaddingBlockSM: 10,
         cellPaddingInlineSM: 12,

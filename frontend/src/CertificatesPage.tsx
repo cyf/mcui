@@ -7,6 +7,7 @@ import {
   Checkbox,
   Collapse,
   Form,
+  Grid,
   Input,
   Modal,
   Popconfirm,
@@ -58,6 +59,8 @@ function renderCertStatus(status: string, tx: TxFn): { label: string; color: str
 
 export default function CertificatesPage() {
   const { tx } = useI18n();
+  const screens = Grid.useBreakpoint();
+  const isMobile = screens.md === false;
   const qc = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const focusedId = searchParams.get('certificateId');
@@ -272,7 +275,7 @@ export default function CertificatesPage() {
       title: tx('操作', 'Actions'),
       key: 'actions',
       width: 215,
-      fixed: 'right' as const,
+      fixed: isMobile ? undefined : ('right' as const),
       align: 'right' as const,
       render: (_: unknown, item: ManagedCertificate) => (
         <div className="mcui-table-actions" style={{ gap: 6 }}>

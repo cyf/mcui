@@ -6,6 +6,7 @@ import {
   DatePicker,
   Dropdown,
   Form,
+  Grid,
   Input,
   InputNumber,
   Modal,
@@ -195,6 +196,8 @@ function adminEnabled(client: ClientItem) {
 
 export default function ClientsPage() {
   const { tx } = useI18n();
+  const screens = Grid.useBreakpoint();
+  const isMobile = screens.md === false;
   const qc = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const focusedId = searchParams.get('clientId');
@@ -662,7 +665,7 @@ export default function ClientsPage() {
             {
               title: tx('操作', 'Actions'),
               width: 136,
-              fixed: 'right',
+              fixed: isMobile ? undefined : 'right',
               align: 'right',
               render: (_, r) => {
                 const subUrl = subscriptionURL(r.subId);

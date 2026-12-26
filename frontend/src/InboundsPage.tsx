@@ -7,6 +7,7 @@ import {
   Collapse,
   Dropdown,
   Form,
+  Grid,
   Input,
   InputNumber,
   Modal,
@@ -561,6 +562,8 @@ function extractFormFieldsFromPayloads(
 
 export default function InboundsPage() {
   const { tx } = useI18n();
+  const screens = Grid.useBreakpoint();
+  const isMobile = screens.md === false;
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -1693,7 +1696,7 @@ export default function InboundsPage() {
             {
               title: tx('操作', 'Actions'),
               width: sortMode === 'custom' && !hasActiveFilters ? 160 : 118,
-              fixed: 'right',
+              fixed: isMobile ? undefined : 'right',
               align: 'right',
               render: (_, r) => {
                 const realIdx = filtered.findIndex((ib) => ib.id === r.id);

@@ -3,6 +3,7 @@
   --mcui-surface: #ffffff;
   --mcui-surface-subtle: #f8fafc;
   --mcui-surface-elevated: #ffffff;
+  --mcui-table-hover-bg: #f2f6fe;
   --mcui-border: rgba(15, 23, 42, 0.08);
   --mcui-border-strong: rgba(15, 23, 42, 0.14);
   --mcui-text: #0f172a;
@@ -33,6 +34,7 @@
   --mcui-surface: #111827;
   --mcui-surface-subtle: #161f31;
   --mcui-surface-elevated: #161f31;
+  --mcui-table-hover-bg: #1a2436;
   --mcui-border: rgba(255, 255, 255, 0.08);
   --mcui-border-strong: rgba(255, 255, 255, 0.15);
   --mcui-text: #f1f5f9;
@@ -466,6 +468,21 @@ body,
 
 .ant-table-wrapper .ant-table-tbody > tr > td {
   vertical-align: middle;
+}
+
+.ant-table-wrapper .ant-table-thead > tr > th.ant-table-cell-fix-left,
+.ant-table-wrapper .ant-table-thead > tr > th.ant-table-cell-fix-right {
+  background: var(--mcui-surface-subtle) !important;
+}
+
+.ant-table-wrapper .ant-table-tbody > tr > td.ant-table-cell-fix-left,
+.ant-table-wrapper .ant-table-tbody > tr > td.ant-table-cell-fix-right {
+  background: var(--mcui-surface) !important;
+}
+
+.ant-table-wrapper .ant-table-tbody > tr:hover > td.ant-table-cell-fix-left,
+.ant-table-wrapper .ant-table-tbody > tr:hover > td.ant-table-cell-fix-right {
+  background: var(--mcui-table-hover-bg) !important;
 }
 
 .ant-table-wrapper .ant-tag {
