@@ -10,6 +10,7 @@ import {
   EditOutlined,
   ImportOutlined,
   LinkOutlined,
+  MoreOutlined,
   PlusOutlined,
   ReloadOutlined,
   SaveOutlined,
@@ -24,6 +25,7 @@ import {
   Checkbox,
   Dropdown,
   Empty,
+  Grid,
   Input,
   Modal,
   Popconfirm,
@@ -208,6 +210,8 @@ export default function XrayRoutingPage({
   onDirtyChange,
 }: RoutingEditorProps) {
   const { tx } = useI18n();
+  const screens = Grid.useBreakpoint();
+  const isMobile = screens.md === false;
   const qc = useQueryClient();
 
   const jsonSectionOptions = useMemo<{ value: JsonSectionKey; label: string }[]>(
@@ -1104,6 +1108,164 @@ export default function XrayRoutingPage({
                             </Space.Compact>
                           </div>
 
+                          {isMobile ? (
+                            <div className="mcui-mobile-list" style={{ padding: 0 }}>
+                              {outboundRows.length === 0 ? (
+                                <Empty description={tx('暂无出站节点，请添加或导入', 'No outbounds yet; add or import one')} />
+                              ) : (
+                                outboundRows.map((row) => {
+                                  const proto = (row.protocol || '').toLowerCase();
+                                  const dialer = (row.streamSettings as Record<string, any> | undefined)?.sockopt?.dialerProxy;
+                                  const refs = outboundReferences(row.tag);
+                                  const isProbing = probingTags.includes(row.tag);
+                                  const res = probeResults[row.tag];
+                                  const latencyColor = !res
+                                    ? 'default'
+                                    : !res.ok
+                                      ? 'error'
+                                      : res.latencyMs <= 150
+                                        ? 'success'
+                                        : res.latencyMs <= 400
+                                          ? 'warning'
+                                          : 'volcano';
+                                  return (
+                                    <div key={row.__idx} className="mcui-mobile-card">
+                                      <div className="mcui-mobile-card-head">
+                                        <div className="mcui-mobile-card-meta">
+                                          <Text type="secondary" className="mono" style={{ fontSize: 12 }}>
+                                            #{row.__idx + 1}
+                                          </Text>
+                                          <Tag color={PROTOCOL_COLOR[proto] || 'default'} style={{ marginInlineEnd: 0 }}>
+                                            {proto || '-'}
+                                          </Tag>
+                                          {row.__idx === 0 && (
+                                            <Tag color="gold" style={{ marginInlineEnd: 0 }}>{tx('默认', 'Default')}</Tag>
+                                          )}
+                                          {isBalancerLoopbackTag(row.tag) && (
+                                            <Tag color="purple" style={{ marginInlineEnd: 0 }}>{tx('均衡回环', 'Loopback')}</Tag>
+                                          )}
+                                          {isProbing ? (
+                                            <Tag color="processing" style={{ marginInlineEnd: 0 }}>{tx('测速中', 'Probing')}</Tag>
+                                          ) : res ? (
+                                            <Tag color={latencyColor} style={{ marginInlineEnd: 0 }}>
+                                              {res.ok ? `${res.latencyMs} ms` : tx('失败', 'Failed')}
+                                            </Tag>
+                                          ) : null}
+                                        </div>
+                                        <Dropdown
+                                          trigger={['click']}
+                                          menu={{
+                                            items: [
+                                              ...(row.__idx !== 0
+                                                ? [{
+                                                    key: 'default',
+                                                    icon: <StarOutlined />,
+                                                    label: tx('设为默认出站', 'Set as default'),
+                                                    onClick: () => mutateTemplate((draft) => { setDefaultOutboundTag(draft, row.tag); }),
+                                                  }]
+                                                : []),
+                                              {
+                                                key: 'up',
+                                                icon: <ArrowUpOutlined />,
+                                                label: tx('上移', 'Move up'),
+                                                disabled: row.__idx === 0,
+                                                onClick: () => mutateTemplate((draft) => {
+                                                  const [moved] = draft.outbounds.splice(row.__idx, 1);
+                                                  draft.outbounds.splice(row.__idx - 1, 0, moved);
+                                                }),
+                                              },
+                                              {
+                                                key: 'down',
+                                                icon: <ArrowDownOutlined />,
+                                                label: tx('下移', 'Move down'),
+                                                disabled: row.__idx === outbounds.length - 1,
+                                                onClick: () => mutateTemplate((draft) => {
+                                                  const [moved] = draft.outbounds.splice(row.__idx, 1);
+                                                  draft.outbounds.splice(row.__idx + 1, 0, moved);
+                                                }),
+                                              },
+                                              { type: 'divider' as const },
+                                              {
+                                                key: 'delete',
+                                                icon: <DeleteOutlined />,
+                                                label: tx('删除出站', 'Delete outbound'),
+                                                danger: true,
+                                                onClick: () => {
+                                                  Modal.confirm({
+                                                    title: tx(`确认删除出站 "${row.tag}"？`, `Delete outbound "${row.tag}"?`),
+                                                    content: refs.length
+                                                      ? tx(`请先处理引用：${refs.join('、')}`, `Resolve references first: ${refs.join(', ')}`)
+                                                      : row.__idx === 0
+                                                        ? tx(`默认出站将变为 ${outbounds[1]?.tag || '无'}`, `Default outbound will become ${outbounds[1]?.tag || 'none'}`)
+                                                        : undefined,
+                                                    okText: tx('删除', 'Delete'),
+                                                    cancelText: tx('取消', 'Cancel'),
+                                                    okButtonProps: { danger: true, disabled: refs.length > 0 },
+                                                    onOk: () => mutateTemplate((draft) => { draft.outbounds.splice(row.__idx, 1); }),
+                                                  });
+                                                },
+                                              },
+                                            ],
+                                          }}
+                                        >
+                                          <Button size="small" type="text" icon={<MoreOutlined />} aria-label={tx('更多操作', 'More actions')} />
+                                        </Dropdown>
+                                      </div>
+                                      <div className="mcui-mobile-card-title mono">
+                                        {row.tag}
+                                        {dialer && (
+                                          <Tag color="geekblue" style={{ marginInlineStart: 6, marginInlineEnd: 0, fontWeight: 400 }}>
+                                            via {dialer}
+                                          </Tag>
+                                        )}
+                                      </div>
+                                      <div className="mcui-mobile-card-body">
+                                        <span className="mono" style={{ fontSize: 12, overflowWrap: 'anywhere' }}>
+                                          {summarizeOutbound(row, tx)}
+                                        </span>
+                                      </div>
+                                      <div className="mcui-mobile-card-actions">
+                                        <Button
+                                          size="small"
+                                          icon={<ThunderboltOutlined />}
+                                          loading={isProbing}
+                                          disabled={!selectedNode?.online}
+                                          onClick={() => void probeOutbounds([row.tag])}
+                                        >
+                                          {tx('测速', 'Probe')}
+                                        </Button>
+                                        <Button
+                                          size="small"
+                                          icon={<EditOutlined />}
+                                          onClick={() => {
+                                            setEditingObIdx(row.__idx);
+                                            setOutboundModalMode('edit');
+                                            setOutboundModalOpen(true);
+                                          }}
+                                        >
+                                          {tx('编辑', 'Edit')}
+                                        </Button>
+                                        <Button
+                                          size="small"
+                                          icon={<CopyOutlined />}
+                                          onClick={() =>
+                                            mutateTemplate((draft) => {
+                                              const clone = JSON.parse(JSON.stringify(row)) as XrayOutbound & { __idx?: number };
+                                              delete clone.__idx;
+                                              clone.tag = makeUniqueTag(`${clone.tag}-copy`, draft.outbounds.map((o) => o.tag));
+                                              draft.outbounds.splice(row.__idx + 1, 0, clone);
+                                            })
+                                          }
+                                        >
+                                          {tx('复制', 'Clone')}
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  );
+                                })
+                              )}
+                            </div>
+                          ) : (
                           <Table
                             rowKey="__idx"
                             size="small"
@@ -1119,6 +1281,7 @@ export default function XrayRoutingPage({
                               ),
                             }}
                           />
+                          )}
                         </Space>
                       ),
                     },

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Button, Card, Empty, Grid, Progress, Segmented, Space, Table, Tag, Tooltip, Typography } from 'antd';
+import { Button, Card, Empty, Grid, Pagination, Progress, Segmented, Space, Spin, Table, Tag, Tooltip, Typography } from 'antd';
 import {
   ApartmentOutlined,
   ArrowUpOutlined,
@@ -55,6 +55,8 @@ export default function OverviewPage() {
   const [analyticsRange, setAnalyticsRange] = useState<'24h' | '7d' | '30d'>('24h');
   const [rankTab, setRankTab] = useState<'nodes' | 'clients'>('nodes');
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [mobilePage, setMobilePage] = useState(1);
+  const mobilePageSize = 12;
 
   const { data: stats } = useQuery({
     queryKey: ['overview'],
@@ -554,6 +556,98 @@ export default function OverviewPage() {
           </Button>
         }
       >
+        {isMobile ? (
+          <div className="mcui-mobile-list" style={{ padding: 0 }}>
+            {isLoading ? (
+              <div style={{ padding: 24, textAlign: 'center' }}><Spin /></div>
+            ) : nodes.length === 0 ? (
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description={tx('暂无节点，请前往「节点与内核」添加首台 Agent', 'No nodes yet — go to Nodes & Cores to add your first Agent')}
+              />
+            ) : (
+              (() => {
+                const mobileCurrent = Math.min(mobilePage, Math.max(1, Math.ceil(nodes.length / mobilePageSize)));
+                return (
+                  <>
+                    {nodes.slice((mobileCurrent - 1) * mobilePageSize, mobileCurrent * mobilePageSize).map((r) => {
+                      const cpuPct = Math.min(100, Math.round(r.cpuPercent));
+                      const memPct = r.memTotal > 0 ? Math.min(100, Math.round((r.memUsed / r.memTotal) * 100)) : 0;
+                      return (
+                        <div
+                          key={r.id}
+                          className="mcui-mobile-card mcui-clickable-row"
+                          onClick={() => navigate(`/nodes/${r.id}`)}
+                        >
+                          <div className="mcui-mobile-card-head">
+                            <div className="mcui-mobile-card-meta">
+                              <span className={`mcui-dot ${r.online ? 'mcui-dot-online' : 'mcui-dot-offline'}`} />
+                              <span className="mcui-mobile-card-title">{r.name}</span>
+                              {r.configDirty && <Tag color="warning" style={{ marginInlineEnd: 0 }}>{tx('待同步', 'Pending Sync')}</Tag>}
+                              {r.agentUpdateState === 'updating' ? (
+                                <Tag color="processing" style={{ marginInlineEnd: 0 }}>{tx('更新中', 'Updating')}</Tag>
+                              ) : r.agentUpdateAvailable ? (
+                                <Tag color="processing" style={{ marginInlineEnd: 0 }}>{tx('可更新', 'Update')}</Tag>
+                              ) : null}
+                            </div>
+                          </div>
+                          {(r.publicHost || r.publicIpv4) && (
+                            <Typography.Text type="secondary" className="mono" style={{ fontSize: 12, marginTop: -4 }}>
+                              {r.publicHost || r.publicIpv4}
+                            </Typography.Text>
+                          )}
+                          <NodeCoreSummary cores={r.cores} emptyText={tx('未安装内核', 'No core installed')} maxInline={3} />
+                          <div className="mcui-form-grid-2" style={{ gap: 10 }}>
+                            <div>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, lineHeight: 1.2, color: 'var(--mcui-text-secondary)' }}>
+                                <span>CPU</span>
+                                <span className="mono">{r.cpuPercent.toFixed(0)}%</span>
+                              </div>
+                              <Progress percent={cpuPct} size="small" showInfo={false} style={{ margin: 0 }} strokeColor={resourceStrokeColor(cpuPct, 'var(--mcui-accent)')} />
+                            </div>
+                            <div>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, lineHeight: 1.2, color: 'var(--mcui-text-secondary)' }}>
+                                <span>MEM</span>
+                                <span className="mono">{memPct}%</span>
+                              </div>
+                              <Progress percent={memPct} size="small" showInfo={false} style={{ margin: 0 }} strokeColor={resourceStrokeColor(memPct, 'var(--mcui-success)')} />
+                            </div>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: 'var(--mcui-text-secondary)' }}>
+                            <span className="mono">
+                              <span style={{ color: 'var(--mcui-success)' }}>↑</span> {formatSpeed(r.netUpRate)}
+                              {' · '}
+                              <span style={{ color: 'var(--mcui-accent)' }}>↓</span> {formatSpeed(r.netDownRate)}
+                            </span>
+                            <span className="mono">{r.online ? formatUptime(r.uptime) : tx('离线', 'Offline')}</span>
+                          </div>
+                          <div className="mcui-mobile-card-actions" onClick={(e) => e.stopPropagation()}>
+                            <Button size="small" onClick={() => navigate(`/nodes/${r.id}`)}>
+                              {tx('详情', 'Details')}
+                            </Button>
+                            <Button size="small" onClick={() => navigate(`/inbounds?node=${r.id}`)}>
+                              {tx('入站', 'Inbounds')}
+                            </Button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                    <Pagination
+                      align="center"
+                      size="small"
+                      hideOnSinglePage
+                      showSizeChanger={false}
+                      current={mobileCurrent}
+                      pageSize={mobilePageSize}
+                      total={nodes.length}
+                      onChange={setMobilePage}
+                    />
+                  </>
+                );
+              })()
+            )}
+          </div>
+        ) : (
         <Table
           rowKey="id"
           size="small"
@@ -687,6 +781,7 @@ export default function OverviewPage() {
             },
           ]}
         />
+        )}
       </Card>
     </div>
   );
