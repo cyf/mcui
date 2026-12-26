@@ -416,6 +416,20 @@ body,
   white-space: nowrap;
 }
 
+.mcui-table-actions .ant-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  line-height: 1;
+}
+
+.mcui-table-actions .ant-btn .ant-btn-icon {
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+}
+
 .mcui-outbound-order {
   display: inline-flex;
   align-items: center;
@@ -843,6 +857,9 @@ body,
 }
 
 .mcui-subtle-btn.ant-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: var(--mcui-text-secondary);
   border-radius: 6px;
   padding-inline: 8px;

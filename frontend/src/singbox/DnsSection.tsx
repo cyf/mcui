@@ -146,11 +146,13 @@ export default function SingboxDnsSection({ template, mutateTemplate }: SingboxD
     {
       title: tx('操作', 'Actions'),
       width: 120,
+      align: 'right',
       render: (_, row) => (
-        <Space size={4}>
+        <div className="mcui-table-actions">
           <Button
-            type="link"
+            type="text"
             size="small"
+            className="mcui-subtle-btn"
             icon={<EditOutlined />}
             onClick={() => {
               setEditingIdx(row.__idx);
@@ -167,9 +169,9 @@ export default function SingboxDnsSection({ template, mutateTemplate }: SingboxD
               })
             }
           >
-            <Button type="link" size="small" danger icon={<DeleteOutlined />} />
+            <Button type="text" size="small" className="mcui-subtle-btn" danger icon={<DeleteOutlined />} />
           </Popconfirm>
-        </Space>
+        </div>
       ),
     },
   ];

@@ -447,15 +447,24 @@ export default function RoutingSection({
     },
     {
       title: tx('操作', 'Actions'),
-      width: 155,
+      width: 176,
+      align: 'right',
       render: (_, row) => (
-        <Space size={4}>
-          <Button type="link" size="small" icon={<EditOutlined />} onClick={() => openEditRule(row.__idx)}>
+        <div className="mcui-table-actions">
+          <Button
+            type="text"
+            size="small"
+            className="mcui-subtle-btn"
+            icon={<EditOutlined />}
+            onClick={() => openEditRule(row.__idx)}
+          >
             {tx('编辑', 'Edit')}
           </Button>
           <Button
-            type="link"
+            type="text"
             size="small"
+            className="mcui-subtle-btn"
+            icon={<CopyOutlined />}
             onClick={() => {
               mutateTemplate((draft) => {
                 if (!draft.routing) draft.routing = { rules: [] };
@@ -476,9 +485,9 @@ export default function RoutingSection({
               });
             }}
           >
-            <Button type="link" size="small" danger icon={<DeleteOutlined />} />
+            <Button type="text" size="small" className="mcui-subtle-btn" danger icon={<DeleteOutlined />} />
           </Popconfirm>
-        </Space>
+        </div>
       ),
     },
   ];

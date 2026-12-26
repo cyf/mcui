@@ -692,7 +692,7 @@ export default function SingboxRoutingPage({
     },
     {
       title: tx('操作', 'Actions'),
-      width: 185,
+      width: 210,
       align: 'right',
       render: (_, row) => {
         const refs = findTagReferences(template, row.tag, tx);
@@ -726,6 +726,7 @@ export default function SingboxRoutingPage({
               type="text"
               size="small"
               className="mcui-subtle-btn"
+              icon={<CopyOutlined />}
               onClick={() =>
                 mutateTemplate((draft) => {
                   const clone = JSON.parse(JSON.stringify(row)) as SingboxOutbound & { __idx?: number };

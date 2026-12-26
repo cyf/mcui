@@ -419,12 +419,14 @@ export default function SingboxRoutingSection({
     },
     {
       title: tx('操作', 'Actions'),
-      width: 150,
+      width: 176,
+      align: 'right',
       render: (_, row) => (
-        <Space size={2}>
+        <div className="mcui-table-actions">
           <Button
-            type="link"
+            type="text"
             size="small"
+            className="mcui-subtle-btn"
             icon={<EditOutlined />}
             onClick={() => {
               setEditingRuleIdx(row.__idx);
@@ -434,8 +436,10 @@ export default function SingboxRoutingSection({
             {tx('编辑', 'Edit')}
           </Button>
           <Button
-            type="link"
+            type="text"
             size="small"
+            className="mcui-subtle-btn"
+            icon={<CopyOutlined />}
             onClick={() =>
               mutateTemplate((draft) => {
                 const arr = draft.route.rules || [];
@@ -455,9 +459,9 @@ export default function SingboxRoutingSection({
               })
             }
           >
-            <Button type="link" size="small" danger icon={<DeleteOutlined />} />
+            <Button type="text" size="small" className="mcui-subtle-btn" danger icon={<DeleteOutlined />} />
           </Popconfirm>
-        </Space>
+        </div>
       ),
     },
   ];
@@ -495,11 +499,13 @@ export default function SingboxRoutingSection({
     {
       title: tx('操作', 'Actions'),
       width: 120,
+      align: 'right',
       render: (_, row) => (
-        <Space size={4}>
+        <div className="mcui-table-actions">
           <Button
-            type="link"
+            type="text"
             size="small"
+            className="mcui-subtle-btn"
             icon={<EditOutlined />}
             onClick={() => {
               setEditingRsIdx(row.__idx);
@@ -516,9 +522,9 @@ export default function SingboxRoutingSection({
               })
             }
           >
-            <Button type="link" size="small" danger icon={<DeleteOutlined />} />
+            <Button type="text" size="small" className="mcui-subtle-btn" danger icon={<DeleteOutlined />} />
           </Popconfirm>
-        </Space>
+        </div>
       ),
     },
   ];

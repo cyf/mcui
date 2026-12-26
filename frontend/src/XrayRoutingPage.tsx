@@ -771,7 +771,7 @@ export default function XrayRoutingPage({
     },
     {
       title: tx('操作', 'Actions'),
-      width: 185,
+      width: 210,
       align: 'right',
       render: (_, row) => (
         <div className="mcui-table-actions">
@@ -803,6 +803,7 @@ export default function XrayRoutingPage({
             type="text"
             size="small"
             className="mcui-subtle-btn"
+            icon={<CopyOutlined />}
             onClick={() =>
               mutateTemplate((draft) => {
                 const clone = JSON.parse(JSON.stringify(row)) as XrayOutbound & { __idx?: number };
