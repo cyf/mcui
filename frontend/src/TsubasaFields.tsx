@@ -1,4 +1,5 @@
-import { Form, Input, InputNumber, Switch } from 'antd';
+import { Form, Input, InputNumber, Switch, Tooltip } from 'antd';
+import { QuestionCircleOutlined } from '@ant-design/icons';
 import { useI18n } from './i18n';
 
 export function tsubasaGeneration(tag = '') {
@@ -64,24 +65,72 @@ export default function TsubasaFields({ generation }: { generation: number }) {
           <InputNumber min={0} max={65535} precision={0} style={{ width: '100%' }} />
         </Form.Item>
       </div>
-      <div className="mcui-form-grid-3">
-        <Form.Item name={['tsubasa', 'gateway']} label={tx('网关模式', 'Gateway')} valuePropName="checked">
-          <Switch />
-        </Form.Item>
-        <Form.Item name={['tsubasa', 'streams']} label={tx('流模式 (Streams)', 'Streams')} valuePropName="checked">
-          <Switch />
-        </Form.Item>
+      <div className="mcui-switch-grid" style={{ marginBottom: 14 }}>
+        <div className="mcui-switch-tile">
+          <span className="mcui-switch-tile-label">{tx('网关模式 (Gateway)', 'Gateway')}</span>
+          <Form.Item name={['tsubasa', 'gateway']} valuePropName="checked">
+            <Switch size="small" />
+          </Form.Item>
+        </div>
+        <div className="mcui-switch-tile">
+          <span className="mcui-switch-tile-label">{tx('流模式 (Streams)', 'Streams')}</span>
+          <Form.Item name={['tsubasa', 'streams']} valuePropName="checked">
+            <Switch size="small" />
+          </Form.Item>
+        </div>
+        <div className="mcui-switch-tile">
+          <span className="mcui-switch-tile-label">{tx('前向纠错 (FEC)', 'FEC')}</span>
+          <Form.Item name={['tsubasa', 'fec']} valuePropName="checked">
+            <Switch size="small" />
+          </Form.Item>
+        </div>
+        <div className="mcui-switch-tile">
+          <span className="mcui-switch-tile-label">
+            {tx('混合重传 (HARQ)', 'HARQ')}{' '}
+            <Tooltip title={tx('仅在开启 FEC 时生效', 'Requires FEC')}>
+              <QuestionCircleOutlined style={{ color: 'var(--mcui-text-secondary)', fontSize: 12 }} />
+            </Tooltip>
+          </span>
+          <Form.Item name={['tsubasa', 'harq']} valuePropName="checked">
+            <Switch size="small" disabled={fec === false} />
+          </Form.Item>
+        </div>
+        <div className="mcui-switch-tile">
+          <span className="mcui-switch-tile-label">{tx('混淆 (Obfs)', 'Obfuscation')}</span>
+          <Form.Item name={['tsubasa', 'obfs']} valuePropName="checked">
+            <Switch size="small" />
+          </Form.Item>
+        </div>
+        {generation >= 300 && (
+          <div className="mcui-switch-tile">
+            <span className="mcui-switch-tile-label">
+              {tx('允许客户端互访', 'Allow peer traffic')}{' '}
+              <Tooltip title={tx('允许同一入站的客户端通过隧道互访，默认隔离', 'Allow clients on this inbound to reach each other. Isolated by default.')}>
+                <QuestionCircleOutlined style={{ color: 'var(--mcui-text-secondary)', fontSize: 12 }} />
+              </Tooltip>
+            </span>
+            <Form.Item name={['tsubasa', 'clientToClient']} valuePropName="checked">
+              <Switch size="small" />
+            </Form.Item>
+          </div>
+        )}
+        {generation >= 310 && (
+          <div className="mcui-switch-tile">
+            <span className="mcui-switch-tile-label">
+              {tx('本地控制接口', 'Local control API')}{' '}
+              <Tooltip title={tx('仅在节点内核目录创建 control.sock，不开放 TCP 端口', 'Creates control.sock in the node core directory. No TCP port is exposed.')}>
+                <QuestionCircleOutlined style={{ color: 'var(--mcui-text-secondary)', fontSize: 12 }} />
+              </Tooltip>
+            </span>
+            <Form.Item name={['tsubasa', 'control']} valuePropName="checked">
+              <Switch size="small" />
+            </Form.Item>
+          </div>
+        )}
+      </div>
+      <div className="mcui-form-grid-2">
         <Form.Item name={['tsubasa', 'maxRate']} label={tx('流速率上限', 'Max stream rate')}>
           <Input disabled={streams === false} placeholder={tx('如 100M，留空不限', 'e.g. 100M, blank for no limit')} />
-        </Form.Item>
-        <Form.Item name={['tsubasa', 'fec']} label={tx('前向纠错 (FEC)', 'Forward error correction (FEC)')} valuePropName="checked">
-          <Switch />
-        </Form.Item>
-        <Form.Item name={['tsubasa', 'harq']} label={tx('混合重传 (HARQ)', 'Hybrid ARQ (HARQ)')} valuePropName="checked" tooltip={tx('仅在开启 FEC 时生效', 'Requires FEC')}>
-          <Switch disabled={fec === false} />
-        </Form.Item>
-        <Form.Item name={['tsubasa', 'obfs']} label={tx('混淆 (Obfs)', 'Obfuscation')} valuePropName="checked">
-          <Switch />
         </Form.Item>
         <Form.Item name={['tsubasa', 'reorderHold']} label={tx('乱序等待时间', 'Reorder hold')} tooltip={tx('等待丢失数据包的时长，留空使用默认值 40ms', 'How long to wait for missing packets. Default: 40ms.')}>
           <Input placeholder="40ms" />
@@ -96,22 +145,12 @@ export default function TsubasaFields({ generation }: { generation: number }) {
             </Form.Item>
           </>
         )}
-      </div>
-      {generation >= 300 && (
-        <div className="mcui-form-grid-3">
+        {generation >= 300 && (
           <Form.Item name={['tsubasa', 'tunAddr6']} label={tx('隧道 IPv6 地址', 'Tunnel IPv6 address')} tooltip={tx('可选，填写 /64 至 /120 的 ULA 主机地址。启用后需重新下载客户端 TOML。', 'Optional ULA host with /64 to /120 prefix. Download the client TOML again after enabling.')}>
             <Input className="mono" placeholder="fd09::1/64" />
           </Form.Item>
-          <Form.Item name={['tsubasa', 'clientToClient']} label={tx('允许客户端互访', 'Allow peer traffic')} valuePropName="checked" tooltip={tx('允许同一入站的客户端通过隧道互访，默认隔离', 'Allow clients on this inbound to reach each other. Isolated by default.')}>
-            <Switch />
-          </Form.Item>
-          {generation >= 310 && (
-            <Form.Item name={['tsubasa', 'control']} label={tx('本地控制接口', 'Local control API')} valuePropName="checked" tooltip={tx('仅在节点内核目录创建 control.sock，不开放 TCP 端口', 'Creates control.sock in the node core directory. No TCP port is exposed.')}>
-              <Switch />
-            </Form.Item>
-          )}
-        </div>
-      )}
+        )}
+      </div>
     </>
   );
 }

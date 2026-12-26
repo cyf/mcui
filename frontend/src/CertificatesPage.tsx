@@ -314,17 +314,17 @@ export default function CertificatesPage() {
   ];
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+    <div className="mcui-page-shell">
       <div className="mcui-page-header">
         <div className="mcui-page-header-meta">
-          <Typography.Title level={5} style={{ margin: '0 0 2px' }}>
+          <Typography.Title level={5} className="mcui-page-title">
             {tx('ACME 证书管理', 'ACME Certificates')}
           </Typography.Title>
-          <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+          <span className="mcui-page-subtitle">
             {tx('集中签发、自动续期并通过加密隧道下发 TLS 证书至各代理节点', 'Issue, auto-renew, and deploy TLS certificates to nodes over encrypted tunnels')}
-          </Typography.Text>
+          </span>
         </div>
-        <div className="mcui-filter-bar">
+        <Space size={8} wrap>
           <Button onClick={() => setCredentialOpen(true)}>{tx('Cloudflare 凭据', 'Cloudflare credentials')}</Button>
           <Button
             type="primary"
@@ -335,62 +335,59 @@ export default function CertificatesPage() {
           >
             {tx('申请证书', 'Issue Certificate')}
           </Button>
-        </div>
+        </Space>
       </div>
 
-      <Alert
-        showIcon
-        type="info"
-        title={tx(
-          '支持 Cloudflare DNS-01（含泛域名）与 HTTP-01（含公网 IPv4/IPv6 双栈短期 IP 证书）；域名到期前 30 天、IP 证书到期前 48 小时自动续期。',
-          'Supports Cloudflare DNS-01 (wildcards) and HTTP-01 (domains & public dual-stack IPv4/IPv6 short-lived certs); auto-renews 30d / 48h before expiry.',
-        )}
-        description={
-          <Collapse
-            ghost
-            size="small"
-            style={{ marginInlineStart: -12 }}
-            items={[
-              {
-                key: 'acme-help',
-                label: (
-                  <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
-                    {tx('查看 DNS-01 / HTTP-01 配置要求与反代说明', 'Show DNS-01 / HTTP-01 requirements & reverse-proxy notes')}
-                  </Typography.Text>
-                ),
-                children: (
-                  <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
-                    {tx(
-                      'DNS-01 需 Cloudflare API Token（至少 Zone Read 与 DNS Edit）；HTTP-01 会自动向所选在线节点下发临时 80 端口挑战响应，若 80 端口已被反代占用请将 ',
-                      'DNS-01 requires a Cloudflare API Token (Zone Read + DNS Edit); HTTP-01 serves temporary port-80 challenge responses on selected online nodes, or reverse-proxy ',
-                    )}
-                    <code>/.well-known/acme-challenge/</code>{' '}
-                    {tx(
-                      '转发至 Master。Let’s Encrypt shortlived IP 证书约 6 天有效。',
-                      'to Master. Let’s Encrypt short-lived IP certs are valid for ~6 days.',
-                    )}
-                  </Typography.Text>
-                ),
-              },
-            ]}
-          />
-        }
+      <Collapse
+        size="small"
+        className="mcui-card"
+        items={[
+          {
+            key: 'acme-help',
+            label: (
+              <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
+                {tx(
+                  '支持 Cloudflare DNS-01（泛域名）与 HTTP-01（含双栈公网 IP 短期证书）自动续期 · 点击查看配置要求',
+                  'Supports Cloudflare DNS-01 (wildcards) & HTTP-01 (incl. dual-stack public IP certs) with auto-renewal · View requirements',
+                )}
+              </Typography.Text>
+            ),
+            children: (
+              <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
+                {tx(
+                  '域名证书到期前 30 天、短期 IP 证书（约 6 天有效）到期前 48 小时自动续期。DNS-01 需 Cloudflare API Token（至少 Zone Read 与 DNS Edit）；HTTP-01 会自动向所选在线节点下发临时 80 端口挑战响应，若 80 端口已被反代占用请将 ',
+                  'Auto-renews 30d (domains) / 48h (short-lived ~6d IP certs) before expiry. DNS-01 requires a Cloudflare API Token (Zone Read + DNS Edit); HTTP-01 serves temporary port-80 challenge responses on selected online nodes, or reverse-proxy ',
+                )}
+                <code>/.well-known/acme-challenge/</code>{' '}
+                {tx(
+                  '转发至 Master。',
+                  'to Master.',
+                )}
+              </Typography.Text>
+            ),
+          },
+        ]}
       />
 
       <Card
-        className="mcui-card"
+        className="mcui-card mcui-card-table"
         size="small"
+        styles={{ body: { padding: 0 } }}
         title={
           <Space size={8}>
             <SafetyCertificateOutlined />
             <span>{tx('托管证书列表', 'Managed Certificates')}</span>
-            <Tag>{tx(`${certificates.length} 张`, `${certificates.length}`)}</Tag>
+            <Tag style={{ marginInlineEnd: 0 }}>{tx(`${certificates.length} 张`, `${certificates.length}`)}</Tag>
           </Space>
         }
+        extra={
+          focusedId ? (
+            <Button size="small" type="link" onClick={() => setSearchParams({}, { replace: true })}>
+              {tx('查看全部证书', 'Show all certificates')}
+            </Button>
+          ) : null
+        }
       >
-        {focusedId && <Button size="small" type="link" onClick={() => setSearchParams({}, { replace: true })}>
-          {tx('查看全部证书', 'Show all certificates')}
-        </Button>}
         <Table
           rowKey="id"
           size="small"
@@ -516,19 +513,40 @@ export default function CertificatesPage() {
           if (saving) return;
           credentialForm.resetFields(); setEditing(null); setCredentialOpen(false);
         }}>
-        <Space orientation="vertical" style={{ width: '100%', marginBottom: 16 }}>
+        <Space orientation="vertical" size={8} style={{ width: '100%', marginBottom: 16 }}>
           {credentialsFailed && <Alert type="error" title={tx('凭据列表加载失败', 'Failed to load credentials')} />}
           {credentials.map((entry) => {
             const count = certificates.filter((item) => item.cloudflareCredentialId === entry.id).length;
-            return <Space key={entry.id} wrap style={{ overflowWrap: 'anywhere' }}>
-              <strong>{entry.name}</strong><Tag>{tx(`${count} 张证书`, `${count} certificates`)}</Tag>
-              <Button size="small" disabled={saving} onClick={() => {
-                setEditing(entry); credentialForm.resetFields(); credentialForm.setFieldValue('name', entry.name);
-              }}>{tx('更新', 'Rotate')}</Button>
-              <Popconfirm title={tx('删除此凭据？', 'Delete this credential?')} onConfirm={() => deleteCredential.mutate(entry.id)}>
-                <Button size="small" danger disabled={!!count || saving || !!editing}>{tx('删除', 'Delete')}</Button>
-              </Popconfirm>
-            </Space>;
+            return (
+              <div
+                key={entry.id}
+                className="mcui-sub-card"
+                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}
+              >
+                <Space size={8} wrap style={{ overflowWrap: 'anywhere' }}>
+                  <strong>{entry.name}</strong>
+                  <Tag style={{ marginInlineEnd: 0 }}>{tx(`${count} 张证书`, `${count} certificates`)}</Tag>
+                </Space>
+                <Space size={6}>
+                  <Button
+                    size="small"
+                    disabled={saving}
+                    onClick={() => {
+                      setEditing(entry);
+                      credentialForm.resetFields();
+                      credentialForm.setFieldValue('name', entry.name);
+                    }}
+                  >
+                    {tx('更新', 'Rotate')}
+                  </Button>
+                  <Popconfirm title={tx('删除此凭据？', 'Delete this credential?')} onConfirm={() => deleteCredential.mutate(entry.id)}>
+                    <Button size="small" danger disabled={!!count || saving || !!editing}>
+                      {tx('删除', 'Delete')}
+                    </Button>
+                  </Popconfirm>
+                </Space>
+              </div>
+            );
           })}
           {editing && <Alert type="warning" title={tx(`将替换 ${editing.name} 的 Token，影响所有关联证书的续期。`, `Replacing ${editing.name} affects all associated renewals.`)} />}
         </Space>
@@ -563,6 +581,6 @@ export default function CertificatesPage() {
           placeholder={tx('选择目标节点', 'Select target nodes')}
         />
       </Modal>
-    </Space>
+    </div>
   );
 }

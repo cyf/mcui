@@ -208,13 +208,23 @@ export default function InboundRealityWatchModal({ inbound, onClose }: RealityWa
         )}
 
         <Form form={form} layout="vertical" onFinish={(v) => saveMutation.mutate(v)} disabled={isLoading}>
-          <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', marginBottom: 12 }}>
-            <Form.Item name="enabled" label={tx('启用后台自动巡检 (每 10 分钟)', 'Enable Auto Watch (every 10m)')} valuePropName="checked" style={{ marginBottom: 0 }}>
-              <Switch />
-            </Form.Item>
-            <Form.Item name="autoSwitch" label={tx('连续 3 次失败自动切换备用目标', 'Auto-switch after 3 failures')} valuePropName="checked" style={{ marginBottom: 0 }}>
-              <Switch />
-            </Form.Item>
+          <div className="mcui-switch-grid" style={{ marginBottom: 12 }}>
+            <div className="mcui-switch-tile">
+              <span className="mcui-switch-tile-label">
+                {tx('启用后台自动巡检 (每 10 分钟)', 'Enable Auto Watch (every 10m)')}
+              </span>
+              <Form.Item name="enabled" valuePropName="checked">
+                <Switch size="small" />
+              </Form.Item>
+            </div>
+            <div className="mcui-switch-tile">
+              <span className="mcui-switch-tile-label">
+                {tx('连续 3 次失败自动切换备用目标', 'Auto-switch after 3 failures')}
+              </span>
+              <Form.Item name="autoSwitch" valuePropName="checked">
+                <Switch size="small" />
+              </Form.Item>
+            </div>
           </div>
           <Form.Item
             name="sparesText"

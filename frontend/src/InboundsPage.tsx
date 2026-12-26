@@ -1364,111 +1364,20 @@ export default function InboundsPage() {
   const duplicateTsubasa = activeCoreType === 'tsubasa' && hasTsubasaInbound(watchedNodeId, editing?.id);
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+    <div className="mcui-page-shell">
       <div className="mcui-page-header">
         <div className="mcui-page-header-meta">
-          <Typography.Title level={5} style={{ margin: '0 0 2px' }}>
+          <Typography.Title level={5} className="mcui-page-title">
             {tx('入站列表', 'Inbounds')}
           </Typography.Title>
-          <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+          <span className="mcui-page-subtitle">
             {tx('跨节点集中编排多内核入站配置，变更自动同步至在线 Agent', 'Orchestrate multi-core inbound configs across nodes with automatic Agent sync')}
-          </Typography.Text>
+          </span>
         </div>
 
-        <div className="mcui-filter-bar">
-          <Select<number, NodeFilterOption>
-            showSearch
-            allowClear
-            value={filterNode}
-            onChange={(val) => updateFilters({ nodeId: val ?? 0 })}
-            onClear={() => updateFilters({ nodeId: 0 })}
-            suffixIcon={<ClusterOutlined />}
-            placeholder={tx('筛选所属节点', 'Filter by node')}
-            style={{ minWidth: 215, maxWidth: 280 }}
-            filterOption={(input, option) =>
-              (option?.searchText ?? '').includes(input.trim().toLowerCase())
-            }
-            options={nodeFilterOptions}
-            optionRender={(option) => {
-              const data = option.data;
-              return (
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-                  <Space size={8} style={{ minWidth: 0 }}>
-                    {!data.isAll && (
-                      <span className={`mcui-dot ${data.online ? 'mcui-dot-online' : 'mcui-dot-offline'}`} />
-                    )}
-                    <span style={{ fontWeight: data.isAll ? 600 : 500 }}>{data.label}</span>
-                    {data.host && (
-                      <Typography.Text type="secondary" className="mono" style={{ fontSize: 11.5 }}>
-                        {data.host}
-                      </Typography.Text>
-                    )}
-                  </Space>
-                  <Tag style={{ marginInlineEnd: 0 }}>{data.count}</Tag>
-                </div>
-              );
-            }}
-          />
-
-          <Select
-            value={filterCore}
-            onChange={(val) => updateFilters({ core: val })}
-            style={{ width: 132 }}
-            options={[
-              { label: tx('全部内核', 'All Cores'), value: 'all' },
-              ...knownCoreTypes.map((ct) => ({
-                label: getCoreDescriptor(ct).name,
-                value: ct,
-              })),
-            ]}
-          />
-
-          <Select
-            value={protocolFilter}
-            onChange={setProtocolFilter}
-            style={{ width: 132 }}
-            options={protocolFilterOptions}
-          />
-
-          <Select
-            value={sortMode}
-            onChange={(val) => setSortMode(val as typeof sortMode)}
-            style={{ width: 132 }}
-            options={[
-              { label: tx('自定义排序', 'Custom Order'), value: 'custom' },
-              { label: tx('按 ID 排序', 'Sort by ID'), value: 'id' },
-              { label: tx('按备注排序', 'Sort by Remark'), value: 'remark' },
-              { label: tx('按端口排序', 'Sort by Port'), value: 'port' },
-              { label: tx('按协议排序', 'Sort by Protocol'), value: 'protocol' },
-            ]}
-          />
-
-          <Input
-            allowClear
-            autoComplete="off"
-            prefix={<SearchOutlined />}
-            placeholder={tx('搜索备注 / 端口', 'Search remark / port')}
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            style={{ flex: '1 1 168px', minWidth: 150, maxWidth: 220 }}
-          />
-
-          {hasActiveFilters && (
-            <Button
-              onClick={() => {
-                updateFilters({ nodeId: 0, core: 'all' });
-                setProtocolFilter('all');
-                setKeyword('');
-              }}
-            >
-              {tx('重置筛选', 'Reset Filters')}
-            </Button>
-          )}
-
-          <Button type="primary" icon={<PlusOutlined />} disabled={readyNodes.length === 0} onClick={openCreate}>
-            {tx('新建入站', 'Add Inbound')}
-          </Button>
-        </div>
+        <Button type="primary" icon={<PlusOutlined />} disabled={readyNodes.length === 0} onClick={openCreate}>
+          {tx('新建入站', 'Add Inbound')}
+        </Button>
       </div>
 
       {readyNodes.length === 0 && (
@@ -1487,18 +1396,118 @@ export default function InboundsPage() {
         />
       )}
 
-      <Card className="mcui-card" size="small">
+      <Card className="mcui-card mcui-card-table" size="small" styles={{ body: { padding: 0 } }}>
+        <div className="mcui-card-toolbar">
+          <div className="mcui-toolbar-group" style={{ flex: '1 1 520px' }}>
+            <Input
+              allowClear
+              autoComplete="off"
+              prefix={<SearchOutlined />}
+              placeholder={tx('搜索备注 / 端口 / 节点', 'Search remark / port / node')}
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              style={{ flex: '1 1 170px', minWidth: 150, maxWidth: 220 }}
+            />
+
+            <Select<number, NodeFilterOption>
+              showSearch
+              allowClear
+              value={filterNode}
+              onChange={(val) => updateFilters({ nodeId: val ?? 0 })}
+              onClear={() => updateFilters({ nodeId: 0 })}
+              suffixIcon={<ClusterOutlined />}
+              placeholder={tx('筛选所属节点', 'Filter by node')}
+              style={{ minWidth: 196, maxWidth: 260 }}
+              filterOption={(input, option) =>
+                (option?.searchText ?? '').includes(input.trim().toLowerCase())
+              }
+              options={nodeFilterOptions}
+              optionRender={(option) => {
+                const data = option.data;
+                return (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                    <Space size={8} style={{ minWidth: 0 }}>
+                      {!data.isAll && (
+                        <span className={`mcui-dot ${data.online ? 'mcui-dot-online' : 'mcui-dot-offline'}`} />
+                      )}
+                      <span style={{ fontWeight: data.isAll ? 600 : 500 }}>{data.label}</span>
+                      {data.host && (
+                        <Typography.Text type="secondary" className="mono" style={{ fontSize: 11.5 }}>
+                          {data.host}
+                        </Typography.Text>
+                      )}
+                    </Space>
+                    <Tag style={{ marginInlineEnd: 0 }}>{data.count}</Tag>
+                  </div>
+                );
+              }}
+            />
+
+            <Select
+              value={filterCore}
+              onChange={(val) => updateFilters({ core: val })}
+              style={{ width: 126 }}
+              options={[
+                { label: tx('全部内核', 'All Cores'), value: 'all' },
+                ...knownCoreTypes.map((ct) => ({
+                  label: getCoreDescriptor(ct).name,
+                  value: ct,
+                })),
+              ]}
+            />
+
+            <Select
+              value={protocolFilter}
+              onChange={setProtocolFilter}
+              style={{ width: 132 }}
+              options={protocolFilterOptions}
+            />
+
+            {hasActiveFilters && (
+              <Button
+                type="link"
+                size="small"
+                onClick={() => {
+                  updateFilters({ nodeId: 0, core: 'all' });
+                  setProtocolFilter('all');
+                  setKeyword('');
+                }}
+              >
+                {tx('重置筛选', 'Reset')}
+              </Button>
+            )}
+          </div>
+
+          <div className="mcui-toolbar-group">
+            <Typography.Text type="secondary" className="mono" style={{ fontSize: 12 }}>
+              {filtered.length}/{inbounds.length}
+            </Typography.Text>
+            <Select
+              value={sortMode}
+              onChange={(val) => setSortMode(val as typeof sortMode)}
+              style={{ width: 128 }}
+              options={[
+                { label: tx('自定义排序', 'Custom Order'), value: 'custom' },
+                { label: tx('按 ID 排序', 'Sort by ID'), value: 'id' },
+                { label: tx('按备注排序', 'Sort by Remark'), value: 'remark' },
+                { label: tx('按端口排序', 'Sort by Port'), value: 'port' },
+                { label: tx('按协议排序', 'Sort by Protocol'), value: 'protocol' },
+              ]}
+            />
+          </div>
+        </div>
+
         <Table
           rowKey="id"
           size="small"
           loading={isLoading}
           dataSource={filtered}
-          scroll={{ x: 1260 }}
+          scroll={{ x: 1140 }}
           pagination={{ pageSize: 20, hideOnSinglePage: true }}
           columns={[
             {
               title: tx('启用', 'Enabled'),
-              width: 68,
+              width: 64,
               render: (_, r) => (
                 <Tooltip title={r.enable ? tx('点击停用入站', 'Click to disable inbound') : tx('点击启用入站', 'Click to enable inbound')}>
                   <Switch
@@ -1512,23 +1521,30 @@ export default function InboundsPage() {
             },
             {
               title: tx('连接 IP', 'Connect IP'),
-              width: 118,
-              render: (_, r) => (
-                <Tooltip title={tx('选择分享链接与订阅使用的公网 IP 地址类型', 'Choose public IP family for share links and subscriptions')}>
-                  <Segmented
-                    size="small"
-                    value={r.connectIpFamily || 'ipv4'}
-                    options={[
-                      { label: 'IPv4', value: 'ipv4' },
-                      { label: 'IPv6', value: 'ipv6' },
-                    ]}
-                    disabled={connectIPFamilyMutation.isPending && connectIPFamilyMutation.variables?.id === r.id}
-                    onChange={(value) =>
-                      connectIPFamilyMutation.mutate({ id: r.id, family: value as ConnectIPFamily })
-                    }
-                  />
-                </Tooltip>
-              ),
+              width: 78,
+              render: (_, r) => {
+                const family: ConnectIPFamily = r.connectIpFamily === 'ipv6' ? 'ipv6' : 'ipv4';
+                const nextFamily: ConnectIPFamily = family === 'ipv6' ? 'ipv4' : 'ipv6';
+                const busy = connectIPFamilyMutation.isPending && connectIPFamilyMutation.variables?.id === r.id;
+                return (
+                  <Tooltip
+                    title={tx(
+                      `当前默认连接 ${family.toUpperCase()}，点击切换为 ${nextFamily.toUpperCase()}`,
+                      `Default connect IP: ${family.toUpperCase()} (click to switch to ${nextFamily.toUpperCase()})`,
+                    )}
+                  >
+                    <button
+                      type="button"
+                      className={`mcui-ip-pill mono${family === 'ipv6' ? ' is-ipv6' : ''}`}
+                      disabled={busy}
+                      aria-label={tx(`切换连接 IP（当前 ${family.toUpperCase()}）`, `Switch connect IP (currently ${family.toUpperCase()})`)}
+                      onClick={() => connectIPFamilyMutation.mutate({ id: r.id, family: nextFamily })}
+                    >
+                      {family === 'ipv6' ? 'IPv6' : 'IPv4'}
+                    </button>
+                  </Tooltip>
+                );
+              },
             },
             {
               title: tx('所属节点', 'Node'),
@@ -1611,9 +1627,13 @@ export default function InboundsPage() {
               title: tx('累计流量', 'Traffic'),
               width: 126,
               render: (_, r) => (
-                <Space orientation="vertical" size={0} className="mono mcui-nowrap" style={{ fontSize: 12.5 }}>
-                  <span>↑ {formatBytes(r.up)}</span>
-                  <span>↓ {formatBytes(r.down)}</span>
+                <Space orientation="vertical" size={0} className="mono mcui-nowrap" style={{ fontSize: 12 }}>
+                  <span>
+                    <span style={{ color: 'var(--mcui-success)' }}>↑</span> {formatBytes(r.up)}
+                  </span>
+                  <span>
+                    <span style={{ color: 'var(--mcui-accent)' }}>↓</span> {formatBytes(r.down)}
+                  </span>
                 </Space>
               ),
             },
@@ -2187,21 +2207,31 @@ export default function InboundsPage() {
                       <Input className="mono" disabled={hy2ObfsType !== 'salamander'} placeholder={tx('选填', 'Optional')} />
                     </Form.Item>
                   </div>
-                  <div className="mcui-form-grid-2-switch">
-                    <Form.Item
-                      name="hy2HopPorts"
-                      label={tx('端口跳跃范围（可选，写入订阅 mport）', 'Port Hopping Range (optional, mport)')}
-                      extra={tx('可配置逗号分隔端口或范围，例如 20000-21000,22000。', 'Comma-separated ports or ranges, e.g. 20000-21000,22000.')}
-                      rules={hy2ManageHopPorts ? [{ required: true, whitespace: true, message: tx('启用自动托管时需要填写端口范围', 'Port range is required when auto-managed') }] : []}
-                    >
-                      <Input placeholder="20000-30000" />
-                    </Form.Item>
-                    <Form.Item name="hy2ManageHopPorts" label={tx('Agent 自动托管防火墙转发', 'Auto-manage Firewall Hopping')} valuePropName="checked" extra={tx('Linux 节点需要 root 和 nftables 或 iptables。停用后 Agent 清理自己创建的规则。', 'Requires root with nftables or iptables on Linux; Agent cleans up rules when disabled.')}>
-                      <Switch />
-                    </Form.Item>
-                    <Form.Item name="hy2IgnoreClientBandwidth" label={tx('忽略客户端带宽声明', 'Ignore Client Bandwidth')} valuePropName="checked">
-                      <Switch />
-                    </Form.Item>
+                  <Form.Item
+                    name="hy2HopPorts"
+                    label={tx('端口跳跃范围（可选，写入订阅 mport）', 'Port Hopping Range (optional, mport)')}
+                    extra={tx('可配置逗号分隔端口或范围，例如 20000-21000,22000。Linux 自动托管需 root 与 nftables/iptables。', 'Comma-separated ports or ranges, e.g. 20000-21000,22000. Auto-managed firewall requires root + nftables/iptables on Linux.')}
+                    rules={hy2ManageHopPorts ? [{ required: true, whitespace: true, message: tx('启用自动托管时需要填写端口范围', 'Port range is required when auto-managed') }] : []}
+                  >
+                    <Input placeholder="20000-30000" />
+                  </Form.Item>
+                  <div className="mcui-switch-grid">
+                    <div className="mcui-switch-tile">
+                      <span className="mcui-switch-tile-label">
+                        {tx('Agent 自动托管防火墙转发', 'Auto-manage Firewall Hopping')}
+                      </span>
+                      <Form.Item name="hy2ManageHopPorts" valuePropName="checked">
+                        <Switch size="small" />
+                      </Form.Item>
+                    </div>
+                    <div className="mcui-switch-tile">
+                      <span className="mcui-switch-tile-label">
+                        {tx('忽略客户端带宽声明', 'Ignore Client Bandwidth')}
+                      </span>
+                      <Form.Item name="hy2IgnoreClientBandwidth" valuePropName="checked">
+                        <Switch size="small" />
+                      </Form.Item>
+                    </div>
                   </div>
                 </Card>
               ) : protocol === 'tuic' ? (
@@ -2540,18 +2570,27 @@ export default function InboundsPage() {
                             <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>
                               Sockopt
                             </Typography.Text>
-                            <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', marginBottom: 8 }}>
-                              <Form.Item name="sockoptAcceptProxyProtocol" label="acceptProxyProtocol" valuePropName="checked" style={{ marginBottom: 0 }}>
-                                <Switch />
-                              </Form.Item>
-                              <Form.Item name="sockoptTcpFastOpen" label="tcpFastOpen" valuePropName="checked" style={{ marginBottom: 0 }}>
-                                <Switch />
-                              </Form.Item>
-                              <Form.Item name="sockoptTcpMptcp" label="tcpMptcp" valuePropName="checked" style={{ marginBottom: 0 }}>
-                                <Switch />
-                              </Form.Item>
+                            <div className="mcui-switch-grid" style={{ marginBottom: 10 }}>
+                              <div className="mcui-switch-tile">
+                                <span className="mcui-switch-tile-label">acceptProxyProtocol</span>
+                                <Form.Item name="sockoptAcceptProxyProtocol" valuePropName="checked">
+                                  <Switch size="small" />
+                                </Form.Item>
+                              </div>
+                              <div className="mcui-switch-tile">
+                                <span className="mcui-switch-tile-label">tcpFastOpen</span>
+                                <Form.Item name="sockoptTcpFastOpen" valuePropName="checked">
+                                  <Switch size="small" />
+                                </Form.Item>
+                              </div>
+                              <div className="mcui-switch-tile">
+                                <span className="mcui-switch-tile-label">tcpMptcp</span>
+                                <Form.Item name="sockoptTcpMptcp" valuePropName="checked">
+                                  <Switch size="small" />
+                                </Form.Item>
+                              </div>
                             </div>
-                            <div className="mcui-form-grid-3-switch">
+                            <div className="mcui-form-grid-3">
                               <Form.Item name="sockoptTproxy" label="TProxy" style={{ marginBottom: 0 }}>
                                 <Select
                                   options={[
@@ -2579,15 +2618,7 @@ export default function InboundsPage() {
                                 {(fields, { add, remove }) => (
                                   <Space orientation="vertical" size={8} style={{ width: '100%' }}>
                                     {fields.map(({ key, name, ...rest }) => (
-                                      <div
-                                        key={key}
-                                        style={{
-                                          display: 'grid',
-                                          gridTemplateColumns: '1.2fr 0.9fr 0.8fr 0.9fr 76px auto',
-                                          gap: 6,
-                                          alignItems: 'center',
-                                        }}
-                                      >
+                                      <div key={key} className="mcui-fallback-row">
                                         <Form.Item {...rest} name={[name, 'dest']} style={{ marginBottom: 0 }}>
                                           <Input size="small" placeholder="dest (8080 / @sock)" />
                                         </Form.Item>
@@ -2703,6 +2734,6 @@ export default function InboundsPage() {
           </Form>
         )}
       </Modal>
-    </Space>
+    </div>
   );
 }

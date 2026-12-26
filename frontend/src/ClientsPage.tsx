@@ -11,6 +11,7 @@ import {
   Modal,
   Popover,
   Progress,
+  Segmented,
   Select,
   Space,
   Switch,
@@ -296,6 +297,8 @@ export default function ClientsPage() {
     );
   };
 
+  const enabledClientsCount = useMemo(() => clients.filter((c) => c.enable).length, [clients]);
+
   const filteredClients = useMemo(() => {
     const q = keyword.trim().toLowerCase();
     return clients.filter((cl) => {
@@ -457,54 +460,58 @@ export default function ClientsPage() {
   };
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+    <div className="mcui-page-shell">
       <div className="mcui-page-header">
         <div className="mcui-page-header-meta">
-          <Typography.Title level={5} style={{ margin: '0 0 2px' }}>
+          <Typography.Title level={5} className="mcui-page-title">
             {tx('全局客户与跨节点入站绑定', 'Clients & Cross-Node Bindings')}
           </Typography.Title>
-          <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+          <span className="mcui-page-subtitle">
             {tx(
               '客户端仅在主控定义一次，自由勾选任意节点的入站，自动聚合到同一个订阅地址',
               'Define a client once and bind inbounds from any nodes into a unified subscription URL',
             )}
-          </Typography.Text>
+          </span>
         </div>
-        <div className="mcui-filter-bar">
-          <Input
-            allowClear
-            autoComplete="off"
-            prefix={<SearchOutlined />}
-            placeholder={tx('搜索 Email / SubID / 备注', 'Search Email / SubID / remark')}
-            value={keyword}
-            onChange={(e) => updateClientFilters({ q: e.target.value })}
-            style={{ flex: '1 1 190px', minWidth: 180, maxWidth: 260 }}
-          />
-          <Select
-            value={statusFilter}
-            onChange={(val) => updateClientFilters({ status: val })}
-            style={{ width: 124 }}
-            options={[
-              { label: tx('全部状态', 'All Status'), value: 'all' },
-              { label: tx('已启用', 'Enabled'), value: 'enabled' },
-              { label: tx('已停用', 'Disabled'), value: 'disabled' },
-            ]}
-          />
-          {focusedId && <Tag>{tx('客户端', 'Client')} #{focusedId}</Tag>}
-          {(focusedId || keyword.trim().length > 0 || statusFilter !== 'all') && (
-            <Button
-              onClick={() => updateClientFilters({ q: '', status: 'all' })}
-            >
-              {tx('重置筛选', 'Reset Filters')}
-            </Button>
-          )}
-          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-            {tx('新建客户端', 'Add Client')}
-          </Button>
-        </div>
+        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+          {tx('新建客户端', 'Add Client')}
+        </Button>
       </div>
 
-      <Card className="mcui-card" size="small">
+      <Card className="mcui-card mcui-card-table" size="small" styles={{ body: { padding: 0 } }}>
+        <div className="mcui-card-toolbar">
+          <div className="mcui-toolbar-group" style={{ flex: '1 1 280px' }}>
+            <Input
+              allowClear
+              autoComplete="off"
+              prefix={<SearchOutlined />}
+              placeholder={tx('搜索 Email / SubID / 备注', 'Search Email / SubID / remark')}
+              value={keyword}
+              onChange={(e) => updateClientFilters({ q: e.target.value })}
+              style={{ maxWidth: 280, width: '100%' }}
+            />
+            {focusedId && <Tag color="blue" style={{ marginInlineEnd: 0 }}>{tx('客户端', 'Client')} #{focusedId}</Tag>}
+            {(focusedId || keyword.trim().length > 0 || statusFilter !== 'all') && (
+              <Button
+                type="link"
+                size="small"
+                onClick={() => updateClientFilters({ q: '', status: 'all' })}
+              >
+                {tx('重置筛选', 'Reset')}
+              </Button>
+            )}
+          </div>
+          <Segmented
+            value={statusFilter}
+            onChange={(val) => updateClientFilters({ status: val as 'all' | 'enabled' | 'disabled' })}
+            options={[
+              { label: tx(`全部 (${clients.length})`, `All (${clients.length})`), value: 'all' },
+              { label: tx(`已启用 (${enabledClientsCount})`, `Enabled (${enabledClientsCount})`), value: 'enabled' },
+              { label: tx(`已停用 (${clients.length - enabledClientsCount})`, `Disabled (${clients.length - enabledClientsCount})`), value: 'disabled' },
+            ]}
+          />
+        </div>
+
         <Table
           rowKey="id"
           size="small"
@@ -1007,6 +1014,6 @@ export default function ClientsPage() {
           ]}
         />
       </Modal>
-    </Space>
+    </div>
   );
 }

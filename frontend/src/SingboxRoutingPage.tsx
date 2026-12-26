@@ -6,6 +6,7 @@ import {
   CodeOutlined,
   CopyOutlined,
   DeleteOutlined,
+  DownOutlined,
   EditOutlined,
   ImportOutlined,
   LinkOutlined,
@@ -22,6 +23,7 @@ import {
   Card,
   Checkbox,
   Collapse,
+  Dropdown,
   Empty,
   Input,
   Modal,
@@ -758,23 +760,21 @@ export default function SingboxRoutingPage({
   const linkItems: ShareLinkItem[] = importClientLinks?.linkItems || [];
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+    <div className="mcui-page-shell">
       <div className="mcui-page-header">
         <div className="mcui-page-header-meta">
-          <Typography.Title level={5} style={{ margin: '0 0 2px' }}>
+          <Typography.Title level={5} className="mcui-page-title">
             {tx('sing-box 路由与出站编排', 'sing-box Routing & Outbounds')}
           </Typography.Title>
-          <Text type="secondary" style={{ fontSize: 13 }}>
+          <span className="mcui-page-subtitle">
             {tx(
               '支持分享链接秒转出站、链式代理 (detour)、SRS 规则集分流、出站组测速与内置 DNS',
               'Supports share link conversion, chained proxies (detour), SRS rule-set routing, outbound group probing, and built-in DNS',
             )}
-          </Text>
+          </span>
         </div>
 
-        <div className="mcui-filter-bar">
-          {selectors}
-
+        <Space size={8} wrap>
           <Segmented
             value={viewMode}
             onChange={(val) => handleViewModeChange(val as 'visual' | 'json')}
@@ -827,7 +827,28 @@ export default function SingboxRoutingPage({
           >
             {dirty ? tx('保存并下发 *', 'Save & Deploy *') : tx('保存并下发', 'Save & Deploy')}
           </Button>
-        </div>
+        </Space>
+      </div>
+
+      <div className="mcui-sub-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+        <Space size={8} wrap>
+          <Text type="secondary" style={{ fontSize: 12.5 }}>
+            {tx('当前编排目标：', 'Target:')}
+          </Text>
+          {selectors}
+        </Space>
+        <Space size={6} wrap>
+          {configData?.isDefault ? (
+            <Tag style={{ marginInlineEnd: 0 }}>{tx('默认路由模板', 'Default Template')}</Tag>
+          ) : (
+            <Tag color="blue" style={{ marginInlineEnd: 0 }}>{tx('自定义路由已启用', 'Custom Config')}</Tag>
+          )}
+          {selectedNode && (
+            <Tag color={selectedNode.online ? 'success' : 'default'} style={{ marginInlineEnd: 0 }}>
+              {selectedNode.online ? tx('节点在线', 'Node Online') : tx('节点离线', 'Node Offline')}
+            </Tag>
+          )}
+        </Space>
       </div>
 
       <Spin spinning={configLoading}>
@@ -892,19 +913,8 @@ export default function SingboxRoutingPage({
             />
           )}
 
-          {configData?.isDefault && (
-            <Alert
-              type="info"
-              showIcon
-              title={tx(
-                '当前节点使用系统默认出站路由模板（默认拦截 BT 与私有 IP，其余直连）。任意修改并保存后将持久化至该节点。',
-                'This node uses the default system routing template (blocks BT and private IPs; direct for everything else). Any saved changes will persist for this node.',
-              )}
-            />
-          )}
-
           {viewMode === 'visual' ? (
-            <Card className="mcui-card">
+            <Card className="mcui-card" size="small">
               <Tabs
                 activeKey={activeTab}
                 onChange={(k) => setActiveTab(k as typeof activeTab)}
@@ -914,33 +924,75 @@ export default function SingboxRoutingPage({
                     label: tx(`出站管理 (${outbounds.length})`, `Outbounds (${outbounds.length})`),
                     children: (
                       <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
-                        <Space wrap>
-                          <Button
-                            type="primary"
-                            icon={<PlusOutlined />}
-                            onClick={() => {
-                              setEditingObIdx(null);
-                              setOutboundModalMode('add');
-                              setOutboundModalOpen(true);
-                            }}
-                          >
-                            {tx('添加出站 (支持分享链接转 JSON)', 'Add Outbound (Share Link to JSON)')}
-                          </Button>
-                          <Button
-                            icon={<LinkOutlined />}
-                            onClick={() => {
-                              setBatchLinkText('');
-                              setBatchDefaultDetour(undefined);
-                              setBatchLinkOpen(true);
-                            }}
-                          >
-                            {tx('批量链接 / 订阅导入', 'Batch Links / Sub Import')}
-                          </Button>
+                        <div className="mcui-toolbar">
+                          <Space wrap size={8}>
+                            <Button
+                              type="primary"
+                              icon={<PlusOutlined />}
+                              onClick={() => {
+                                setEditingObIdx(null);
+                                setOutboundModalMode('add');
+                                setOutboundModalOpen(true);
+                              }}
+                            >
+                              {tx('添加出站', 'Add Outbound')}
+                            </Button>
+                            <Button
+                              icon={<LinkOutlined />}
+                              onClick={() => {
+                                setBatchLinkText('');
+                                setBatchDefaultDetour(undefined);
+                                setBatchLinkOpen(true);
+                              }}
+                            >
+                              {tx('批量链接 / 订阅导入', 'Batch Links / Sub Import')}
+                            </Button>
+                            <Dropdown
+                              trigger={['click']}
+                              menu={{
+                                items: [
+                                  {
+                                    key: 'panel-import',
+                                    icon: <CloudDownloadOutlined />,
+                                    label: tx('从面板其他节点导入', 'Import from Panel Nodes'),
+                                    onClick: () => {
+                                      setSelectedLinkKeys([]);
+                                      setNodeImportOpen(true);
+                                    },
+                                  },
+                                  {
+                                    key: 'json-import',
+                                    icon: <ImportOutlined />,
+                                    label: tx('导入出站 JSON', 'Import Outbound JSON'),
+                                    onClick: () => {
+                                      setJsonImportText('');
+                                      setJsonImportOpen(true);
+                                    },
+                                  },
+                                  {
+                                    key: 'json-copy',
+                                    icon: <CopyOutlined />,
+                                    label: tx('复制全部出站 JSON', 'Copy Outbounds JSON'),
+                                    onClick: () => {
+                                      copyToClipboard(JSON.stringify(outbounds, null, 2))
+                                        .then(() => message.success(tx('已复制全部 Outbounds JSON', 'Copied all Outbounds JSON')))
+                                        .catch((e: unknown) => message.error(e instanceof Error ? e.message : tx('复制失败', 'Copy failed')));
+                                    },
+                                  },
+                                ],
+                              }}
+                            >
+                              <Button icon={<ImportOutlined />}>
+                                {tx('更多导入 / 导出', 'Import / Export')} <DownOutlined style={{ fontSize: 11 }} />
+                              </Button>
+                            </Dropdown>
+                          </Space>
+
                           <Space.Compact>
                             <Select
                               value={probeMode}
                               onChange={(v) => setProbeMode(v as 'tcp' | 'http')}
-                              style={{ width: 88 }}
+                              style={{ width: 84 }}
                               options={[
                                 { value: 'tcp', label: 'TCP' },
                                 { value: 'http', label: 'HTTP' },
@@ -955,35 +1007,7 @@ export default function SingboxRoutingPage({
                               {tx('全部测速', 'Probe All')}
                             </Button>
                           </Space.Compact>
-                          <Button
-                            icon={<CloudDownloadOutlined />}
-                            onClick={() => {
-                              setSelectedLinkKeys([]);
-                              setNodeImportOpen(true);
-                            }}
-                          >
-                            {tx('从面板其他节点导入', 'Import from Panel Nodes')}
-                          </Button>
-                          <Button
-                            icon={<ImportOutlined />}
-                            onClick={() => {
-                              setJsonImportText('');
-                              setJsonImportOpen(true);
-                            }}
-                          >
-                            {tx('导入出站 JSON', 'Import Outbound JSON')}
-                          </Button>
-                          <Button
-                            icon={<CopyOutlined />}
-                            onClick={() =>
-                              copyToClipboard(JSON.stringify(outbounds, null, 2))
-                                .then(() => message.success(tx('已复制全部 Outbounds JSON', 'Copied all Outbounds JSON')))
-                                .catch((e: unknown) => message.error(e instanceof Error ? e.message : tx('复制失败', 'Copy failed')))
-                            }
-                          >
-                            {tx('复制出站 JSON', 'Copy Outbounds JSON')}
-                          </Button>
-                        </Space>
+                        </div>
 
                         <Table
                           rowKey="__idx"
@@ -1321,6 +1345,6 @@ export default function SingboxRoutingPage({
           style={{ fontSize: 12 }}
         />
       </Modal>
-    </Space>
+    </div>
   );
 }

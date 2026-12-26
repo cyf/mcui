@@ -285,7 +285,7 @@ export default function InboundHostRulesDrawer({ inbound, onClose }: HostRulesDr
                 return (
                   <div
                     key={rule.id}
-                    className="code-box"
+                    className="mcui-sub-card"
                     style={{
                       padding: '12px 14px',
                       opacity: rule.enable ? 1 : 0.6,
@@ -390,7 +390,7 @@ export default function InboundHostRulesDrawer({ inbound, onClose }: HostRulesDr
         width={620}
       >
         <Form form={form} layout="vertical" onFinish={(v) => saveMutation.mutate(v)} style={{ marginTop: 12 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px', gap: 12 }}>
+          <div className="mcui-form-grid-1-fixed">
             <Form.Item
               name="remark"
               label={tx('节点显示别名 (留空沿用入站备注)', 'Display Remark (blank = inbound remark)')}
@@ -441,7 +441,7 @@ export default function InboundHostRulesDrawer({ inbound, onClose }: HostRulesDr
             />
           </Form.Item>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div className="mcui-form-grid-2">
             <Form.Item name="security" label={tx('传输安全覆写', 'Security Override')}>
               <Select
                 options={[
@@ -457,7 +457,7 @@ export default function InboundHostRulesDrawer({ inbound, onClose }: HostRulesDr
             </Form.Item>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div className="mcui-form-grid-2">
             <Form.Item name="hostHeader" label={tx('Host 请求头覆写', 'Host Header Override')}>
               <Input placeholder="ws.example.com" />
             </Form.Item>
@@ -466,7 +466,7 @@ export default function InboundHostRulesDrawer({ inbound, onClose }: HostRulesDr
             </Form.Item>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+          <div className="mcui-form-grid-3">
             <Form.Item name="alpn" label="ALPN">
               <Input placeholder="h2,http/1.1" />
             </Form.Item>
@@ -491,7 +491,7 @@ export default function InboundHostRulesDrawer({ inbound, onClose }: HostRulesDr
             </Form.Item>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 12, alignItems: 'center' }}>
+          <div className="mcui-form-grid-1-auto">
             <Form.Item name="excludeSubTypes" label={tx('排除指定订阅格式', 'Exclude From Formats')} style={{ marginBottom: 0 }}>
               <Select
                 mode="multiple"
@@ -507,7 +507,7 @@ export default function InboundHostRulesDrawer({ inbound, onClose }: HostRulesDr
                 ]}
               />
             </Form.Item>
-            <Form.Item name="enable" label={tx('启用', 'Enabled')} valuePropName="checked" style={{ marginBottom: 0 }}>
+            <Form.Item name="enable" label={tx('启用规则', 'Enabled')} valuePropName="checked" style={{ marginBottom: 0 }}>
               <Switch />
             </Form.Item>
           </div>
